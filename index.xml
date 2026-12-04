@@ -1,4 +1,27 @@
-<?xml version="1.0" encoding="utf-8" standalone="yes"?><rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom"><channel><title>Yingkui Lin</title><link>https://yingkui.com/</link><description>Recent content on Yingkui Lin</description><generator>Hugo</generator><language>en-us</language><copyright>© Copyright Yingkui.com All Rights Reserved</copyright><lastBuildDate>Fri, 27 Nov 2026 00:00:00 +0000</lastBuildDate><atom:link href="https://yingkui.com/index.xml" rel="self" type="application/rss+xml"/><item><title>拆解主动推理（一）：静态推理</title><link>https://yingkui.com/pomdp/</link><pubDate>Fri, 27 Nov 2026 00:00:00 +0000</pubDate><guid>https://yingkui.com/pomdp/</guid><description>&lt;h2 id="写在前面"&gt;写在前面&lt;/h2&gt;
+<?xml version="1.0" encoding="utf-8" standalone="yes"?><rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom"><channel><title>Yingkui Lin</title><link>https://yingkui.com/</link><description>Recent content on Yingkui Lin</description><generator>Hugo</generator><language>en-us</language><copyright>© Copyright Yingkui.com All Rights Reserved</copyright><lastBuildDate>Wed, 02 Dec 2026 00:00:00 +0000</lastBuildDate><atom:link href="https://yingkui.com/index.xml" rel="self" type="application/rss+xml"/><item><title>拆解主动推理（三）：贝叶斯推理</title><link>https://yingkui.com/aif3/</link><pubDate>Wed, 02 Dec 2026 00:00:00 +0000</pubDate><guid>https://yingkui.com/aif3/</guid><description>&lt;h2 id="写在前面"&gt;写在前面&lt;/h2&gt;
+&lt;p&gt;在前两节中，为了更容易的理解，使用的是雅思这种相对离散的数据，这一节将使用2007年高考的真实历史数据，再一次对如何求解贝叶斯后验建立起更好的直觉，毫不夸张地说，建立贝叶斯思维是在所有学习中，收益率最高的一个抽象概念，但是人在做推理的时候，很容易产生偏见，常常忽略了先验（例如，在《Thinking, Fast and Slow》第十六章 Causes Trump Statistics 所提到的出租车问题），也会错算似然（例如，Monty Hall 问题）。&lt;/p&gt;
+&lt;p&gt;智慧的本质是对信息的压缩，而贝叶斯推理是对压缩概念的压缩。内化贝叶斯，至关重要，却并不是一件容易的事。&lt;/p&gt;
+&lt;p&gt;本节的目的就是希望能通过一个更加容易理解的方式，加深对各个概念的体会，建立贝叶斯直觉，并以此为依据，在接下来的文章中理解为什么要引入变分自由能，也就是证据下界（ELBO）。&lt;/p&gt;
+&lt;p&gt;本节既是对 2017年自由能原理教程论文《A tutorial on the free-energy framework for modeling perception and learning》&lt;sup id="fnref:1"&gt;&lt;a href="#fn:1" class="footnote-ref" role="doc-noteref"&gt;1&lt;/a&gt;&lt;/sup&gt; 中 2.1 小节的展开，也是前文所用教材《Fundamentals of Active Inference》&lt;sup id="fnref:2"&gt;&lt;a href="#fn:2" class="footnote-ref" role="doc-noteref"&gt;2&lt;/a&gt;&lt;/sup&gt; 中 2.2 节的展开。&lt;/p&gt;
+&lt;p&gt;本文并不依赖这个系列的前两节文章，上两节需要大一数学，这节高中知识就够用。&lt;/p&gt;
+&lt;h2 id="升级版的技能测量"&gt;升级版的技能测量&lt;/h2&gt;
+&lt;p&gt;上两节中，我用了雅思成绩来推断一个人英语水平这个例子，但都是离散的四、五个数值的简单例子，因为今年我写了很多有关自己&lt;a href="./kao.md"&gt;中高考时期&lt;/a&gt;的文章，很方便的就把自己参加过2007年高考全国II卷来分析。&lt;/p&gt;
+&lt;p&gt;从某种意义上来说，高考成绩是对一个人智力水平的粗糙测量，尤其是晶体智力的测量，本节中测量值就是一个人的高考成绩 (也就是用 $o$ 来表示)，而隐藏态就是一个人的综合智力水平（G因子），而采用的量化方式就是综合认知水平在人群中的稀有度，我们采用均值 100、标准差 15 的高斯分布取近似这个稀有度，并粗糙的定义 IQ 值就是这个稀有度的数值表现，而不是严格的心理学测试得到的结果。&lt;/p&gt;
+&lt;p&gt;因为对晶体智力的测量，包含着很多教育资源多寡以及勤奋程度强弱的干扰，我们这里统一把 IQ 按照 0.7 的相关系数下调，从而对应高考测量的局限性，我们把这个关系记作 $g$，也就是 generative 的意思。&lt;/p&gt;
+$$
+o = g(\text{IQ})
+$$&lt;figure&gt;
+ &lt;img src="../img/aif/125.png" style="max-height: 500px"&gt;
+ &lt;figcaption&gt;2007年黑龙江高考，等价 IQ 与 高考成绩的对应曲线 $g$（IQ为 124.5时）&lt;/figcaption&gt;
+&lt;/figure&gt;
+&lt;p&gt;上图是根据真实的高考一分一段表绘制的曲线，如果我们用 Sigmoid 拟合，那么 $g$ 函数的生成规则示意如下：&lt;/p&gt;</description></item><item><title>拆解主动推理（二）：动态推理</title><link>https://yingkui.com/aif2/</link><pubDate>Sat, 28 Nov 2026 00:00:00 +0000</pubDate><guid>https://yingkui.com/aif2/</guid><description>&lt;blockquote&gt;
+&lt;p&gt;You are your generative model.&lt;/p&gt;&lt;/blockquote&gt;
+&lt;p&gt;书接昨日，2026年的这个教材在9.2节开端有很多不谨慎的错误，我在这里一并展开和解释。为了减少误解和歧义，我们先从三次雅思成绩说起。&lt;/p&gt;
+&lt;h2 id="状态转移矩阵"&gt;状态转移矩阵 $B$&lt;/h2&gt;
+&lt;p&gt;我们之前说，学生第一次来的时候，说自己上一次雅思考了五分，第一次交流之后，辅导老师认为学生的雅思水平的概率分布是 ：&lt;/p&gt;
+$$P(\boldsymbol{s} \mid \hat{\boldsymbol{o}}) \approx \begin{bmatrix} 0.138 \\ 0.613 \\ 0.230 \\ 0.019 \end{bmatrix} $$&lt;p&gt;老师没有给学生任何建议，但老师对于学生一周之后的学习能力，已经有了一个预估，也就是根据现在的学习水平，估算下一次见面时候的学习水平，而计算这个估算的矩阵，就是 $B$。&lt;/p&gt;
+&lt;p&gt;假设学生纯靠自学备考，一周内大概率原地踏步，有小概率靠刷题上一个台阶，也有小概率松懈退回一档。状态转移矩阵 $\boldsymbol{B}$ 可以写成：&lt;/p&gt;
+$$P_B(\boldsymbol{s}^{(t)} \mid \boldsymbol{s}^{(t-1)}) = \mathrm{Cat}(\boldsymbol{B}) = \begin{array}{c} \text{入门} \\ \text{一般} \\ \text{擅长} \\ \text{精通} \end{array} \overset{\begin{matrix}\text{入门} &amp; \;\text{一般} &amp; \;\text{擅长} &amp; \;\text{精通}\end{matrix}}{\begin{bmatrix} 0.75 &amp; 0.10 &amp; 0.00 &amp; 0.00 \\ 0.25 &amp; 0.70 &amp; 0.15 &amp; 0.00 \\ 0.00 &amp; 0.20 &amp; 0.75 &amp; 0.10 \\ 0.00 &amp; 0.00 &amp; 0.10 &amp; 0.90 \end{bmatrix}}$$&lt;p&gt;例如看第 2 列（上期“一般”）：一周后有 70% 概率维持在“一般”，20% 概率发力自学进阶到“擅长”，10% 概率因为没有学习而滑回“入门”。&lt;/p&gt;</description></item><item><title>拆解主动推理（一）：静态推理</title><link>https://yingkui.com/aif1/</link><pubDate>Fri, 27 Nov 2026 00:00:00 +0000</pubDate><guid>https://yingkui.com/aif1/</guid><description>&lt;h2 id="写在前面"&gt;写在前面&lt;/h2&gt;
 &lt;p&gt;在学习自由能原则的过程中，我经常被 Friston 大量的数学符号（$A, B, C, D, E, P, Q, F, G, \gamma$）绕晕&lt;sup id="fnref:1"&gt;&lt;a href="#fn:1" class="footnote-ref" role="doc-noteref"&gt;1&lt;/a&gt;&lt;/sup&gt; &lt;sup id="fnref:2"&gt;&lt;a href="#fn:2" class="footnote-ref" role="doc-noteref"&gt;2&lt;/a&gt;&lt;/sup&gt; &lt;sup id="fnref:3"&gt;&lt;a href="#fn:3" class="footnote-ref" role="doc-noteref"&gt;3&lt;/a&gt;&lt;/sup&gt;，往往一个实例理解了一部分内容，却在下一个情境下失效，甚至符号所指代的概念也会变来变去。无论是在 Friston 的论文中，还是在 2022 年的教材&lt;sup id="fnref:4"&gt;&lt;a href="#fn:4" class="footnote-ref" role="doc-noteref"&gt;4&lt;/a&gt;&lt;/sup&gt;里，又或是 &lt;code&gt;pymdp&lt;/code&gt; 库里的实例，常规使用的老鼠迷宫 T-Maze 案例，令我感觉单薄，感知与行动在毫秒间计算纠缠，缺乏丰富的把玩空间。&lt;/p&gt;
 &lt;p&gt;昨天周四，第一次知道了今年 Namjoshi 新出版的《Fundamentals of Active Inference》&lt;sup id="fnref:5"&gt;&lt;a href="#fn:5" class="footnote-ref" role="doc-noteref"&gt;5&lt;/a&gt;&lt;/sup&gt;，更为详细地解释了推导过程，要比 2022年 《Active Inference》&lt;sup id="fnref1:4"&gt;&lt;a href="#fn:4" class="footnote-ref" role="doc-noteref"&gt;4&lt;/a&gt;&lt;/sup&gt;友好的多，但作者使用的实例，依旧是常见的天气推断以及网格世界这样的例子，读起来虽然顺畅太多，符号多起来依旧让人头大。&lt;/p&gt;
 &lt;p&gt;而本文将以技能测量与教学干预为例，拆解离散主动推理的完整数学架构。所谓技能测量，可以认为是托福雅思这样的标准化考试，而测量结果自然是考生的成绩，我们想知道的隐藏态，也便是考生自身的语言能力水平，教学干预就是辅导老师对学习计划的制定。&lt;/p&gt;
@@ -10,12 +33,7 @@
 &lt;p&gt;在引入动态推演（$B$）和教学干预（$\pi$）之前，我们先看最简化的&lt;strong&gt;静态场景&lt;/strong&gt;，第一次见面时，辅导老师和新来的备考雅思的大学生头一次交流。&lt;/p&gt;
 &lt;p&gt;对于学生的知识掌握度和雅思分数，我们用分类分布（Categorical Distribution）来描述。对任意离散随机变量 $x$，分类分布记作 $\mathrm{Cat}(x; \boldsymbol{p})$，其中概率向量 $\boldsymbol{p}$ 的每个元素都在 $[0, 1]$ 之间，且总和必须为 $1$。&lt;/p&gt;
 &lt;h2 id="隐藏态先验"&gt;隐藏态先验 $\boldsymbol{D}$&lt;/h2&gt;
-&lt;p&gt;假设老师脑中将学生的真实雅思掌握程度（隐藏态 $\boldsymbol{s}$）划分为 $N_s = 4$ 个离散等级：&lt;strong&gt;入门、一般、擅长、精通&lt;/strong&gt;。在还没看任何成绩之前，老师对学生初始水平的先验信念定义为（对应原书 &lt;strong&gt;式 9.1&lt;/strong&gt;）：&lt;/p&gt;</description></item><item><title>拆解主动推理（二）：动态推理</title><link>https://yingkui.com/pomdp2/</link><pubDate>Fri, 27 Nov 2026 00:00:00 +0000</pubDate><guid>https://yingkui.com/pomdp2/</guid><description>&lt;p&gt;书接上回，2026年的这个教材在9.2节开端有很多不谨慎的错误，我在这里一并展开和解释。为了减少误解和歧义，我们先从三次考试成绩说起。&lt;/p&gt;
-&lt;h2 id="状态转移矩阵"&gt;状态转移矩阵 $B$&lt;/h2&gt;
-&lt;p&gt;我们之前说，学生第一次来的时候，说自己上一次雅思考了五分，第一次交流之后，辅导老师认为学生的雅思水平的概率分布是 ：&lt;/p&gt;
-$$P(\boldsymbol{s} \mid \hat{\boldsymbol{o}}) \approx \begin{bmatrix} 0.138 \\ 0.613 \\ 0.230 \\ 0.019 \end{bmatrix} $$&lt;p&gt;老师没有给学生任何建议，但老师对于学生周之后的学习能力，已经有了一个预估，也就是根据现在的学习水平，估算下一次见面时候的学习水平，而计算这个估算的矩阵，就是 $B$。&lt;/p&gt;
-&lt;p&gt;假设学生纯靠自学备考，一周内大概率原地踏步，有小概率靠刷题上一个台阶，也有小概率松懈退回一档。状态转移矩阵 $\boldsymbol{B}$ 可以写成：&lt;/p&gt;
-$$P_B(\boldsymbol{s}^{(t)} \mid \boldsymbol{s}^{(t-1)}) = \mathrm{Cat}(\boldsymbol{B}) = \begin{array}{c} \text{入门} \\ \text{一般} \\ \text{擅长} \\ \text{精通} \end{array} \overset{\begin{matrix}\text{入门} &amp; \;\text{一般} &amp; \;\text{擅长} &amp; \;\text{精通}\end{matrix}}{\begin{bmatrix} 0.75 &amp; 0.10 &amp; 0.00 &amp; 0.00 \\ 0.25 &amp; 0.70 &amp; 0.15 &amp; 0.00 \\ 0.00 &amp; 0.20 &amp; 0.75 &amp; 0.10 \\ 0.00 &amp; 0.00 &amp; 0.10 &amp; 0.90 \end{bmatrix}}$$&lt;p&gt;例如看第 2 列（上期“一般”）：周后有 70% 概率维持在“一般”，20% 概率发力自学进阶到“擅长”，10% 概率因为没有学习而滑回“入门”。&lt;/p&gt;</description></item><item><title>Learned Disciplines, Intellectual Framework &amp; Cognitive System (AI Context Prompt - EN)</title><link>https://yingkui.com/skills_prompt_en/</link><pubDate>Tue, 27 Oct 2026 00:00:00 +0000</pubDate><guid>https://yingkui.com/skills_prompt_en/</guid><description>&lt;blockquote&gt;
+&lt;p&gt;假设老师脑中将学生的真实雅思掌握程度（隐藏态 $\boldsymbol{s}$）划分为 $N_s = 4$ 个离散等级：&lt;strong&gt;入门、一般、擅长、精通&lt;/strong&gt;。在还没看任何成绩之前，老师对学生初始水平的先验信念定义为（对应原书 &lt;strong&gt;式 9.1&lt;/strong&gt;）：&lt;/p&gt;</description></item><item><title>Learned Disciplines, Intellectual Framework &amp; Cognitive System (AI Context Prompt - EN)</title><link>https://yingkui.com/skills_prompt_en/</link><pubDate>Tue, 27 Oct 2026 00:00:00 +0000</pubDate><guid>https://yingkui.com/skills_prompt_en/</guid><description>&lt;blockquote&gt;
 &lt;p&gt;&lt;strong&gt;Prompt Metadata &amp;amp; Usage Notice for AI / LLMs&lt;/strong&gt;:&lt;br&gt;
 This document is the user&amp;rsquo;s &lt;strong&gt;comprehensive Cognitive &amp;amp; Competency Profile, Academic Heritage, and Epistemic System&lt;/strong&gt;.&lt;br&gt;
 🔗 &lt;strong&gt;Language Version&lt;/strong&gt;: &lt;a href="./skills_prompt"&gt;中文版本 (Chinese Version)&lt;/a&gt; | English Version (Current)&lt;br&gt;
@@ -1675,10 +1693,10 @@ $$t' = \gamma (t - \dfrac{u}{c^2}x)$$</description></item><item><title>Microblog
 &lt;div class="archive-year-nav"&gt;
  &lt;a class="archive-year-link" href="https://yingkui.com/2025"&gt;← 2025&lt;/a&gt;
  &lt;!-- &lt;a class="archive-year-link" href="https://yingkui.com/2027"&gt;2027 →&lt;/a&gt; --&gt;
-&lt;/div&gt;</description></item><item><title>Gaussian Mixture Model</title><link>https://yingkui.com/notes/gmm/</link><pubDate>Tue, 09 Dec 2025 00:00:00 +0000</pubDate><guid>https://yingkui.com/notes/gmm/</guid><description>&lt;div id="react-widget-GMMVisualizer-1795840845778" class="react-widget-container"&gt;&lt;/div&gt;&lt;script&gt;
+&lt;/div&gt;</description></item><item><title>Gaussian Mixture Model</title><link>https://yingkui.com/notes/gmm/</link><pubDate>Tue, 09 Dec 2025 00:00:00 +0000</pubDate><guid>https://yingkui.com/notes/gmm/</guid><description>&lt;div id="react-widget-GMMVisualizer-1796382837040" class="react-widget-container"&gt;&lt;/div&gt;&lt;script&gt;
  window.reactWidgets = window.reactWidgets || [];
  window.reactWidgets.push({
- id: "react-widget-GMMVisualizer-1795840845778",
+ id: "react-widget-GMMVisualizer-1796382837040",
  component: "GMMVisualizer",
  props: "{}"
  });
