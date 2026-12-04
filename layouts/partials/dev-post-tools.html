@@ -165,14 +165,23 @@
   });
 
   // ==================== 2. 复制公众号富文本 ====================
-  var mathJaxPromise = null;
-  function loadMathJax() {
-    if (window.MathJax && typeof window.MathJax.tex2svgPromise === 'function') {
-      return Promise.resolve(window.MathJax);
-    }
-    if (mathJaxPromise) return mathJaxPromise;
+  var MATHJAX_CDNS = [
+    'https://cdn.bootcdn.net/ajax/libs/mathjax/3.2.2/es5/tex-svg-full.js',
+    'https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg-full.js',
+    'https://unpkg.com/mathjax@3/es5/tex-svg-full.js'
+  ];
 
-    mathJaxPromise = new Promise(function (resolve, reject) {
+  var mathJaxPromise = null;
+  function loadMathJaxFromUrl(url, timeoutMs) {
+    return new Promise(function (resolve, reject) {
+      var settled = false;
+      var timer = setTimeout(function () {
+        if (settled) return;
+        settled = true;
+        script.remove();
+        reject(new Error('MathJax 加载超时: ' + url));
+      }, timeoutMs);
+
       window.MathJax = {
         tex: {
           inlineMath: [['$', '$'], ['\\(', '\\)']],
@@ -185,23 +194,60 @@
           typeset: false,
           ready: function () {
             window.MathJax.startup.defaultReady();
-            resolve(window.MathJax);
+            if (!settled) {
+              settled = true;
+              clearTimeout(timer);
+              resolve(window.MathJax);
+            }
           }
         }
       };
 
       var script = document.createElement('script');
-      script.src = 'https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg-full.js';
+      script.src = url;
       script.async = true;
       script.onerror = function () {
-        mathJaxPromise = null;
-        reject(new Error('MathJax CDN 加载失败'));
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        script.remove();
+        reject(new Error('MathJax 加载失败: ' + url));
       };
       document.head.appendChild(script);
     });
+  }
+
+  function loadMathJax() {
+    if (window.MathJax && typeof window.MathJax.tex2svgPromise === 'function') {
+      return Promise.resolve(window.MathJax);
+    }
+    if (mathJaxPromise) return mathJaxPromise;
+
+    mathJaxPromise = (async function () {
+      var lastErr = null;
+      for (var i = 0; i < MATHJAX_CDNS.length; i++) {
+        try {
+          return await loadMathJaxFromUrl(MATHJAX_CDNS[i], 8000);
+        } catch (err) {
+          console.warn(err.message);
+          lastErr = err;
+        }
+      }
+      mathJaxPromise = null;
+      throw lastErr || new Error('所有 MathJax CDN 均加载失败');
+    })();
 
     return mathJaxPromise;
   }
+
+  // 页面包含公式时，在后台提前预加载 MathJax，点击复制时可零等待直接写入剪贴板
+  window.addEventListener('load', function () {
+    setTimeout(function () {
+      if (document.querySelector('.post .markdown .katex')) {
+        loadMathJax().catch(function () {});
+      }
+    }, 600);
+  });
 
   function blobToDataUrl(blob) {
     return new Promise(function (resolve, reject) {
@@ -310,6 +356,9 @@
     try {
       setStatus('正在将数学公式转换为公众号 SVG...');
       mj = await loadMathJax();
+      if (mj && typeof mj.texReset === 'function') {
+        mj.texReset();
+      }
     } catch (e) {
       console.warn('MathJax 加载失败，降级为纯文本公式:', e);
     }
@@ -524,39 +573,91 @@
     });
 
     // 代码块（Hugo Chroma 高亮已内联 token 颜色）
+    // 微信手机端会对 <pre> 强制 pre-wrap 导致无法横向滚动，因此改用 <section> + <code>，
+    // 并将换行符转为 <br>、空格转为 \u00a0，配合 white-space: nowrap + overflow-x: auto 实现真正的 X 轴滑动
     root.querySelectorAll('div.highlight').forEach(function (el) {
-      var section = document.createElement('section');
-      section.setAttribute('style', 'margin: 18px 0; border-radius: 6px; background-color: #272822; overflow-x: auto; -webkit-overflow-scrolling: touch;');
-      section.innerHTML = el.innerHTML;
-      el.replaceWith(section);
+      var pre = el.querySelector('pre');
+      if (pre) {
+        el.replaceWith(pre);
+      }
     });
 
     root.querySelectorAll('pre').forEach(function (pre) {
-      pre.setAttribute('style', 'margin: 0; padding: 14px 16px; overflow-x: auto; -webkit-overflow-scrolling: touch; background-color: #272822; color: #f8f8f2; font-family: Menlo, Monaco, Consolas, "Courier New", monospace; font-size: 13px; line-height: 1.6; white-space: pre; word-wrap: normal; word-break: normal; border-radius: 6px;');
       var code = pre.querySelector('code');
-      if (code) {
-        // 移除 Hugo Chroma 为每行生成的 <span style="display:flex;"><span>...</span></span>，
-        // 否则在微信手机端 flex 容器会把代码行强行挤压换行，无法横向滚动
-        Array.from(code.children).forEach(function (lineSpan) {
-          if (lineSpan.tagName === 'SPAN' && (lineSpan.getAttribute('style') || '').indexOf('flex') !== -1) {
-            var frag = document.createDocumentFragment();
-            if (lineSpan.children.length === 1 && lineSpan.firstElementChild.tagName === 'SPAN' && !lineSpan.firstElementChild.getAttribute('style')) {
-              var inner = lineSpan.firstElementChild;
-              while (inner.firstChild) frag.appendChild(inner.firstChild);
-            } else {
-              while (lineSpan.firstChild) frag.appendChild(lineSpan.firstChild);
-            }
-            lineSpan.replaceWith(frag);
+      if (!code) {
+        code = document.createElement('code');
+        code.innerHTML = pre.innerHTML;
+      }
+
+      // 1. 移除 Hugo Chroma 为每行生成的 <span style="display:flex;"><span>...</span></span>
+      Array.from(code.children).forEach(function (lineSpan) {
+        if (lineSpan.tagName === 'SPAN' && (lineSpan.getAttribute('style') || '').indexOf('flex') !== -1) {
+          var frag = document.createDocumentFragment();
+          if (lineSpan.children.length === 1 && lineSpan.firstElementChild.tagName === 'SPAN' && !lineSpan.firstElementChild.getAttribute('style')) {
+            var inner = lineSpan.firstElementChild;
+            while (inner.firstChild) frag.appendChild(inner.firstChild);
+          } else {
+            while (lineSpan.firstChild) frag.appendChild(lineSpan.firstChild);
+          }
+          lineSpan.replaceWith(frag);
+        }
+      });
+
+      // 2. 将文本节点中的空格/制表符转为不换行空格 \u00a0，换行符转为 <br>
+      var walker = document.createTreeWalker(code, NodeFilter.SHOW_TEXT, null);
+      var textNodes = [];
+      var cur;
+      while ((cur = walker.nextNode())) {
+        textNodes.push(cur);
+      }
+      textNodes.forEach(function (tn) {
+        var val = tn.nodeValue.replace(/\r\n?/g, '\n');
+        if (val.indexOf('\n') === -1) {
+          tn.nodeValue = val.replace(/\t/g, '\u00a0\u00a0\u00a0\u00a0').replace(/ /g, '\u00a0');
+          return;
+        }
+        var parts = val.split('\n');
+        var frag = document.createDocumentFragment();
+        parts.forEach(function (part, idx) {
+          if (part) {
+            frag.appendChild(document.createTextNode(part.replace(/\t/g, '\u00a0\u00a0\u00a0\u00a0').replace(/ /g, '\u00a0')));
+          }
+          if (idx < parts.length - 1) {
+            frag.appendChild(document.createElement('br'));
           }
         });
+        tn.parentNode.replaceChild(frag, tn);
+      });
 
-        code.setAttribute('style', 'display: block; overflow-x: auto; -webkit-overflow-scrolling: touch; white-space: pre; word-wrap: normal; word-break: normal; font-family: Menlo, Monaco, Consolas, "Courier New", monospace; font-size: 13px; line-height: 1.6; background: transparent; padding: 0; color: inherit;');
+      // 去掉末尾多余的一个 <br>
+      while (code.lastChild && code.lastChild.nodeType === 3 && !code.lastChild.nodeValue) {
+        code.removeChild(code.lastChild);
       }
+      if (code.lastChild && code.lastChild.nodeName === 'BR') {
+        code.removeChild(code.lastChild);
+      }
+
+      // 3. 给内部语法高亮 span 也加上 white-space: nowrap，防止微信覆盖
+      code.querySelectorAll('span').forEach(function (sp) {
+        var existing = sp.getAttribute('style') || '';
+        sp.setAttribute('style', existing ? (existing.replace(/;?\s*$/, '; ') + 'white-space: nowrap;') : 'white-space: nowrap;');
+      });
+
+      code.setAttribute('data-code-block', '1');
+      code.setAttribute('style', 'display: block; margin: 0; padding: 0; overflow-x: auto; -webkit-overflow-scrolling: touch; white-space: nowrap; word-wrap: normal; word-break: normal; font-family: Menlo, Monaco, Consolas, "Courier New", monospace; font-size: 13px; line-height: 1.65; color: #f8f8f2; background: transparent;');
+
+      var section = document.createElement('section');
+      section.setAttribute('style', 'margin: 18px 0; padding: 14px 16px; border-radius: 6px; background-color: #272822; overflow-x: auto; -webkit-overflow-scrolling: touch; white-space: nowrap; word-wrap: normal; word-break: normal;');
+      section.appendChild(code);
+      pre.replaceWith(section);
     });
 
     // 行内代码
     root.querySelectorAll('code').forEach(function (code) {
-      if (code.closest('pre')) return;
+      if (code.getAttribute('data-code-block') === '1') {
+        code.removeAttribute('data-code-block');
+        return;
+      }
       code.setAttribute('style', 'font-family: Menlo, Monaco, Consolas, "Courier New", monospace; font-size: 0.9em; background-color: #f3f4f6; color: #d63384; padding: 2px 5px; border-radius: 3px; margin: 0 2px;');
     });
 
@@ -630,26 +731,13 @@
     });
   }
 
-  async function copyRichHtml(html, plainText) {
-    if (navigator.clipboard && window.ClipboardItem) {
-      try {
-        var item = new ClipboardItem({
-          'text/html': new Blob([html], { type: 'text/html' }),
-          'text/plain': new Blob([plainText], { type: 'text/plain' })
-        });
-        await navigator.clipboard.write([item]);
-        return;
-      } catch (e) {
-        console.warn('ClipboardItem 写入失败，回退到 execCommand:', e);
-      }
-    }
-
-    // 兼容回退方案：选中离屏 DOM 后 execCommand('copy')
+  function copyRichHtmlFallback(html) {
+    // 兼容回退方案：使用普通非 contenteditable 离屏容器，避免 contenteditable 吞掉 SVG 公式
     var container = document.createElement('div');
-    container.setAttribute('contenteditable', 'true');
     container.style.position = 'fixed';
     container.style.left = '-99999px';
     container.style.top = '0';
+    container.style.opacity = '0';
     container.innerHTML = html;
     document.body.appendChild(container);
 
@@ -665,6 +753,34 @@
     if (!ok) throw new Error('execCommand copy 返回 false');
   }
 
+  async function buildWechatPayload(markdownEl) {
+    var clone = document.createElement('section');
+    clone.setAttribute(
+      'style',
+      'font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif; font-size: 16px; line-height: 1.8; color: #333333; letter-spacing: 0.02em; word-break: break-word;'
+    );
+    clone.innerHTML = markdownEl.innerHTML;
+
+    // 1. 转换数学公式为自包含 SVG
+    var mathResult = await convertMathNodes(clone);
+
+    // 2. 将本地图片内联为 Base64，确保粘贴到公众号时不会丢图
+    var imgs = Array.from(clone.querySelectorAll('img'));
+    if (imgs.length > 0) {
+      setStatus('正在处理 ' + imgs.length + ' 张图片...');
+      await Promise.all(imgs.map(inlineLocalImage));
+    }
+
+    // 3. 应用微信公众号内联样式
+    applyWechatStyles(clone);
+
+    return {
+      html: clone.outerHTML,
+      plainText: clone.innerText || clone.textContent || '',
+      mathResult: mathResult
+    };
+  }
+
   wechatBtn.addEventListener('click', async function () {
     var markdownEl = document.querySelector('.post .markdown');
     if (!markdownEl) {
@@ -677,37 +793,55 @@
     if (label) label.textContent = '正在转换...';
 
     try {
-      var clone = document.createElement('section');
-      clone.setAttribute(
-        'style',
-        'font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif; font-size: 16px; line-height: 1.8; color: #333333; letter-spacing: 0.02em; word-break: break-word;'
-      );
-      clone.innerHTML = markdownEl.innerHTML;
+      var payloadPromise = buildWechatPayload(markdownEl);
+      var copiedByClipboardItem = false;
 
-      // 1. 转换数学公式为自包含 SVG
-      var mathResult = await convertMathNodes(clone);
-
-      // 2. 将本地图片内联为 Base64，确保粘贴到公众号时不会丢图
-      var imgs = Array.from(clone.querySelectorAll('img'));
-      if (imgs.length > 0) {
-        setStatus('正在处理 ' + imgs.length + ' 张图片...');
-        await Promise.all(imgs.map(inlineLocalImage));
+      // 在点击事件的同步调用栈内直接发起 ClipboardItem(Promise<Blob>)，
+      // 避免等待 MathJax/图片转换导致浏览器剪贴板用户手势过期（尤其在 Safari 和公式较多时）
+      if (navigator.clipboard && window.ClipboardItem) {
+        try {
+          var item = new ClipboardItem({
+            'text/html': payloadPromise.then(function (p) {
+              return new Blob([p.html], { type: 'text/html' });
+            }),
+            'text/plain': payloadPromise.then(function (p) {
+              return new Blob([p.plainText], { type: 'text/plain' });
+            })
+          });
+          await navigator.clipboard.write([item]);
+          copiedByClipboardItem = true;
+        } catch (e) {
+          console.warn('ClipboardItem 写入失败，尝试回退方案:', e);
+        }
       }
 
-      // 3. 应用微信公众号内联样式
-      applyWechatStyles(clone);
+      var payload = await payloadPromise;
+      if (!copiedByClipboardItem) {
+        if (navigator.clipboard && window.ClipboardItem) {
+          try {
+            await navigator.clipboard.write([
+              new ClipboardItem({
+                'text/html': new Blob([payload.html], { type: 'text/html' }),
+                'text/plain': new Blob([payload.plainText], { type: 'text/plain' })
+              })
+            ]);
+            copiedByClipboardItem = true;
+          } catch (e2) {
+            console.warn('二次 ClipboardItem 失败，回退到 execCommand:', e2);
+          }
+        }
+        if (!copiedByClipboardItem) {
+          copyRichHtmlFallback(payload.html);
+        }
+      }
 
-      var html = clone.outerHTML;
-      var plainText = clone.innerText || clone.textContent || '';
-
-      await copyRichHtml(html, plainText);
       flashCopied(wechatBtn, '复制公众号富文本', '已复制富文本');
 
       var summary = '已复制富文本，可直接粘贴到公众号编辑器';
-      if (mathResult.converted > 0) {
-        summary += mathResult.fallback
-          ? '（离线模式：' + mathResult.converted + ' 处公式已降级为文本）'
-          : '（已转换 ' + mathResult.converted + ' 处公式为 SVG）';
+      if (payload.mathResult.converted > 0) {
+        summary += payload.mathResult.fallback
+          ? '（离线模式：' + payload.mathResult.converted + ' 处公式已降级为文本）'
+          : '（已转换 ' + payload.mathResult.converted + ' 处公式为 SVG）';
       }
       setStatus(summary);
     } catch (err) {

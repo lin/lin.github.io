@@ -87,7 +87,7 @@ p_o_given_good = A @ s_good # 用 one-hot 向量做矩阵乘法
 ```
 
 <figure>
-  <img src="../img/pomdp/A.png" style="max-height: 500px">
+  <img src="../img/aif/A.png" style="max-height: 500px">
   <figcaption>上期学习水平对的概率分布</figcaption>
 </figure>
 
@@ -148,7 +148,7 @@ $$P(\boldsymbol{o} = \text{5分}) = 0.036 + 0.160 + 0.060 + 0.005 = \mathbf{0.26
 $$P(\boldsymbol{s} \mid \hat{\boldsymbol{o}}) = \frac{(\boldsymbol{A}^\top \hat{\boldsymbol{o}}) \odot \boldsymbol{D}}{\sum_s (\boldsymbol{A}^\top \hat{\boldsymbol{o}}) \odot \boldsymbol{D}} = \frac{1}{0.261} \begin{bmatrix} 0.036 \\ 0.160 \\ 0.060 \\ 0.005 \end{bmatrix} \approx \begin{bmatrix} 0.138 \\ 0.613 \\ 0.230 \\ 0.019 \end{bmatrix} \tag{9.12}$$
 
 <figure>
-  <img src="../img/pomdp/pso.png" style="max-height: 500px">
+  <img src="../img/aif/pso.png" style="max-height: 500px">
   <figcaption>在得知学生雅思成绩为 5 之后的隐变量概率分布</figcaption>
 </figure>
 
