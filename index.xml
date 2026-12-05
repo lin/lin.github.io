@@ -1,20 +1,20 @@
 <?xml version="1.0" encoding="utf-8" standalone="yes"?><rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom"><channel><title>Yingkui Lin</title><link>https://yingkui.com/</link><description>Recent content on Yingkui Lin</description><generator>Hugo</generator><language>en-us</language><copyright>© Copyright Yingkui.com All Rights Reserved</copyright><lastBuildDate>Wed, 02 Dec 2026 00:00:00 +0000</lastBuildDate><atom:link href="https://yingkui.com/index.xml" rel="self" type="application/rss+xml"/><item><title>拆解主动推理（三）：贝叶斯推理</title><link>https://yingkui.com/aif3/</link><pubDate>Wed, 02 Dec 2026 00:00:00 +0000</pubDate><guid>https://yingkui.com/aif3/</guid><description>&lt;h2 id="写在前面"&gt;写在前面&lt;/h2&gt;
-&lt;p&gt;在前两节中，为了更容易的理解，使用的是雅思这种相对离散的数据，这一节将使用2007年高考的真实历史数据，再一次对如何求解贝叶斯后验建立起更好的直觉，毫不夸张地说，建立贝叶斯思维是在所有学习中，收益率最高的一个抽象概念，但是人在做推理的时候，很容易产生偏见，常常忽略了先验（例如，在《Thinking, Fast and Slow》第十六章 Causes Trump Statistics 所提到的出租车问题），也会错算似然（例如，Monty Hall 问题）。&lt;/p&gt;
-&lt;p&gt;智慧的本质是对信息的压缩，而贝叶斯推理是对压缩概念的压缩。内化贝叶斯，至关重要，却并不是一件容易的事。&lt;/p&gt;
-&lt;p&gt;本节的目的就是希望能通过一个更加容易理解的方式，加深对各个概念的体会，建立贝叶斯直觉，并以此为依据，在接下来的文章中理解为什么要引入变分自由能，也就是证据下界（ELBO）。&lt;/p&gt;
-&lt;p&gt;本节既是对 2017年自由能原理教程论文《A tutorial on the free-energy framework for modeling perception and learning》&lt;sup id="fnref:1"&gt;&lt;a href="#fn:1" class="footnote-ref" role="doc-noteref"&gt;1&lt;/a&gt;&lt;/sup&gt; 中 2.1 小节的展开，也是前文所用教材《Fundamentals of Active Inference》&lt;sup id="fnref:2"&gt;&lt;a href="#fn:2" class="footnote-ref" role="doc-noteref"&gt;2&lt;/a&gt;&lt;/sup&gt; 中 2.2 节的展开。&lt;/p&gt;
-&lt;p&gt;本文并不依赖这个系列的前两节文章，上两节需要大一数学，这节高中知识就够用。&lt;/p&gt;
+&lt;p&gt;在前两节中，为了更容易的理解，使用的是雅思这种相对离散的数据，这一节将使用2007年高考的真实历史数据&lt;sup id="fnref:1"&gt;&lt;a href="#fn:1" class="footnote-ref" role="doc-noteref"&gt;1&lt;/a&gt;&lt;/sup&gt;，以及广告投放的复利投资作为案例，对如何求解贝叶斯后验建立更好的直觉，毫不夸张地说，&lt;strong&gt;建立贝叶斯思维是在所有学习中，收益率最高的一个抽象概念&lt;/strong&gt;，但是人在做推理的时候，很容易产生偏见，常常忽略了先验（例如，在《Thinking, Fast and Slow》第十六章 Causes Trump Statistics 所提到的出租车问题），也会错算似然（例如，Monty Hall 问题）。&lt;/p&gt;
+&lt;p&gt;内化贝叶斯，至关重要，却并不是一件容易的事。我五年前在学习贝叶斯数据处理&lt;sup id="fnref:2"&gt;&lt;a href="#fn:2" class="footnote-ref" role="doc-noteref"&gt;2&lt;/a&gt;&lt;/sup&gt;的时候，便写过两个文章，&lt;a href="./luckydate.md"&gt;《结婚要挑个吉日？》&lt;/a&gt; 以及 &lt;a href="./bayesmodel.md"&gt;《贝叶斯公式和贝叶斯模型的关系》&lt;/a&gt;，但直到最近，我才逐步建立了各个概念的类比直觉。&lt;/p&gt;
+&lt;p&gt;本节的目的就是希望能通过一个更加容易理解的方式，加深对各个概念（尤其是似然）的体会，建立贝叶斯直觉，并以此为依据，在接下来的文章中理解为什么要引入变分自由能，也就是证据下界（ELBO）。&lt;/p&gt;
+&lt;p&gt;本节既是对 2017年自由能原理教程论文《A tutorial on the free-energy framework for modeling perception and learning》&lt;sup id="fnref:3"&gt;&lt;a href="#fn:3" class="footnote-ref" role="doc-noteref"&gt;3&lt;/a&gt;&lt;/sup&gt; 中 2.1 小节的展开，也是前文所用教材《Fundamentals of Active Inference》&lt;sup id="fnref:4"&gt;&lt;a href="#fn:4" class="footnote-ref" role="doc-noteref"&gt;4&lt;/a&gt;&lt;/sup&gt; 中 2.2 节的展开。&lt;/p&gt;
+&lt;p&gt;本文并不依赖这个系列的前两节文章，虽然数学上可能高中知识就够用，但是智力跃迁带来的阻力仍旧不小，我仍旧觉得这是一项回报率极高的认知投资。&lt;/p&gt;
 &lt;h2 id="升级版的技能测量"&gt;升级版的技能测量&lt;/h2&gt;
 &lt;p&gt;上两节中，我用了雅思成绩来推断一个人英语水平这个例子，但都是离散的四、五个数值的简单例子，因为今年我写了很多有关自己&lt;a href="./kao.md"&gt;中高考时期&lt;/a&gt;的文章，很方便的就把自己参加过2007年高考全国II卷来分析。&lt;/p&gt;
-&lt;p&gt;从某种意义上来说，高考成绩是对一个人智力水平的粗糙测量，尤其是晶体智力的测量，本节中测量值就是一个人的高考成绩 (也就是用 $o$ 来表示)，而隐藏态就是一个人的综合智力水平（G因子），而采用的量化方式就是综合认知水平在人群中的稀有度，我们采用均值 100、标准差 15 的高斯分布取近似这个稀有度，并粗糙的定义 IQ 值就是这个稀有度的数值表现，而不是严格的心理学测试得到的结果。&lt;/p&gt;
-&lt;p&gt;因为对晶体智力的测量，包含着很多教育资源多寡以及勤奋程度强弱的干扰，我们这里统一把 IQ 按照 0.7 的相关系数下调，从而对应高考测量的局限性，我们把这个关系记作 $g$，也就是 generative 的意思。&lt;/p&gt;
+&lt;p&gt;从某种意义上来说，高考成绩是对一个人智力水平的粗糙测量，尤其是晶体智力，本节中测量值就是一个人的高考成绩 (同样用 $o$ 来表示)，而隐藏态是一个人的综合智力水平（可以粗糙的看成是 G 因子），而采用的量化方式就是综合认知水平在人群中的稀有度，我们采用均值 100、标准差 15 的高斯分布取近似这个稀有度，并粗糙的定义 IQ 值就是这个稀有度的数值表现，而不是严格的心理学测试得到的结果。&lt;/p&gt;
+&lt;p&gt;因为对晶体智力的测量，包含着很多教育资源多寡以及勤奋程度强弱的干扰，我们这里统一把 IQ 按照 0.7 的相关系数处理，对应高考测量的局限性，我们把这个关系记作 $g$，也就是 generative 的意思。&lt;/p&gt;
 $$
 o = g(\text{IQ})
 $$&lt;figure&gt;
  &lt;img src="../img/aif/125.png" style="max-height: 500px"&gt;
  &lt;figcaption&gt;2007年黑龙江高考，等价 IQ 与 高考成绩的对应曲线 $g$（IQ为 124.5时）&lt;/figcaption&gt;
 &lt;/figure&gt;
-&lt;p&gt;上图是根据真实的高考一分一段表绘制的曲线，如果我们用 Sigmoid 拟合，那么 $g$ 函数的生成规则示意如下：&lt;/p&gt;</description></item><item><title>拆解主动推理（二）：动态推理</title><link>https://yingkui.com/aif2/</link><pubDate>Sat, 28 Nov 2026 00:00:00 +0000</pubDate><guid>https://yingkui.com/aif2/</guid><description>&lt;blockquote&gt;
+&lt;p&gt;上图是根据真实的高考一分一段表绘制的对应曲线，那么 $g$ 函数的生成规则如下（为了示意，一分一段表用 Sigmoid 函数拟合）：&lt;/p&gt;</description></item><item><title>拆解主动推理（二）：动态推理</title><link>https://yingkui.com/aif2/</link><pubDate>Sat, 28 Nov 2026 00:00:00 +0000</pubDate><guid>https://yingkui.com/aif2/</guid><description>&lt;blockquote&gt;
 &lt;p&gt;You are your generative model.&lt;/p&gt;&lt;/blockquote&gt;
 &lt;p&gt;书接昨日，2026年的这个教材在9.2节开端有很多不谨慎的错误，我在这里一并展开和解释。为了减少误解和歧义，我们先从三次雅思成绩说起。&lt;/p&gt;
 &lt;h2 id="状态转移矩阵"&gt;状态转移矩阵 $B$&lt;/h2&gt;
@@ -1047,7 +1047,7 @@ h3 {
 &lt;/ol&gt;
 &lt;h2 id="儿时的渴求"&gt;儿时的渴求&lt;/h2&gt;
 &lt;figure&gt;
- &lt;img src='../img/2026/hlm.png' width='600'&gt;
+ &lt;img src='../img/2026/hlm.webp' width='600'&gt;
  &lt;figcaption&gt;我小时候在东海租书店买的二手红楼梦&lt;/figcaption&gt;
 &lt;/figure&gt;
 &lt;ol&gt;
@@ -1693,10 +1693,10 @@ $$t' = \gamma (t - \dfrac{u}{c^2}x)$$</description></item><item><title>Microblog
 &lt;div class="archive-year-nav"&gt;
  &lt;a class="archive-year-link" href="https://yingkui.com/2025"&gt;← 2025&lt;/a&gt;
  &lt;!-- &lt;a class="archive-year-link" href="https://yingkui.com/2027"&gt;2027 →&lt;/a&gt; --&gt;
-&lt;/div&gt;</description></item><item><title>Gaussian Mixture Model</title><link>https://yingkui.com/notes/gmm/</link><pubDate>Tue, 09 Dec 2025 00:00:00 +0000</pubDate><guid>https://yingkui.com/notes/gmm/</guid><description>&lt;div id="react-widget-GMMVisualizer-1796384585832" class="react-widget-container"&gt;&lt;/div&gt;&lt;script&gt;
+&lt;/div&gt;</description></item><item><title>Gaussian Mixture Model</title><link>https://yingkui.com/notes/gmm/</link><pubDate>Tue, 09 Dec 2025 00:00:00 +0000</pubDate><guid>https://yingkui.com/notes/gmm/</guid><description>&lt;div id="react-widget-GMMVisualizer-1796489745127" class="react-widget-container"&gt;&lt;/div&gt;&lt;script&gt;
  window.reactWidgets = window.reactWidgets || [];
  window.reactWidgets.push({
- id: "react-widget-GMMVisualizer-1796384585832",
+ id: "react-widget-GMMVisualizer-1796489745127",
  component: "GMMVisualizer",
  props: "{}"
  });
@@ -2425,7 +2425,7 @@ table {
 &lt;p&gt;Geoguessr：反复尝试的唯一办法&lt;/p&gt;</description></item><item><title>Speed 的少林寺直播</title><link>https://yingkui.com/speed/</link><pubDate>Mon, 31 Mar 2025 00:00:00 +0000</pubDate><guid>https://yingkui.com/speed/</guid><description>&lt;p&gt;&lt;a href="https://www.youtube.com/watch?v=zBL_5DkiXCk"&gt;Speed 去少林寺习武&lt;/a&gt; 是我人生第一次看网红的直播，节目很精彩，但也有不少疑惑。&lt;/p&gt;
 &lt;h2 id="第一个师傅选的没问题"&gt;第一个师傅选的没问题&lt;/h2&gt;
 &lt;p&gt;&lt;img src="../img/ishowspeed/wuseng.png" alt=""&gt;&lt;/p&gt;
-&lt;p&gt;&lt;img src="../img/ishowspeed/baishi.png" alt=""&gt;&lt;/p&gt;
+&lt;p&gt;&lt;img src="../img/ishowspeed/baishi.webp" alt=""&gt;&lt;/p&gt;
 &lt;p&gt;MCN 第一个选址是嵩山少林寺武僧院，它由少林寺直接管理的正宗武僧机构。第一个师傅是与释延秀大师相关的教员，Speed 是希望找正宗的地方练武，MCN 找到的也确实是正宗少林武僧训练的一天，无聊没有节目效果很正常， Speed想找的梁教练（Coach）那种方式，其实更接近上体育课学习体操表演。&lt;/p&gt;
 &lt;p&gt;这种错误是 Speed 团队的问题，没有强调自己直播的需求和注意点，山里信号不好，跑步久摄影师受不了，节目枯燥无聊（虽然是 irl），据说还是临时起意从西安去的少林，那就更不能过分责备 MCN 啦。Speed 就是比较随性，团队里对各种突发情况的处理，还不如一个游客出国旅游准备的充分。&lt;/p&gt;
 &lt;h2 id="speed-遇到梁师傅前"&gt;Speed 遇到梁师傅前&lt;/h2&gt;
@@ -6536,7 +6536,7 @@ $$
 &lt;p&gt;念姐如今愁一句，滴滴点点无穷趣。&lt;/p&gt;
 &lt;p&gt;正是春意含情时，更别有系人心处。&lt;/p&gt;
 &lt;hr&gt;
-&lt;img src='../chuxi.png' width='400'&gt;
+&lt;img src='../chuxi.webp' width='400'&gt;
 &lt;p&gt;（一）&lt;/p&gt;
 &lt;p&gt;春节晚会歌一曲，使得泪在眼中行&lt;/p&gt;
 &lt;p&gt;一忆当年风流事，历史寒冬当已凝&lt;/p&gt;
