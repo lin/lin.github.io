@@ -243,7 +243,7 @@ isCJKLanguage: true
 
 <img src="../../img/1996/1996-geshan-5.png" width="600">
 
-<img src="../../img/1996/1996-geshan-dad.png" width="600">
+<img src="../../img/1996/1996-geshan-dad.webp" width="600">
 
 ## 1997年，八周岁
 

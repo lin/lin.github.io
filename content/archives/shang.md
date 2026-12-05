@@ -118,7 +118,7 @@ date: 2026-06-09
 ## 儿时的渴求
 
 <figure>
-  <img src='../img/2026/hlm.png' width='600'>
+  <img src='../img/2026/hlm.webp' width='600'>
   <figcaption>我小时候在东海租书店买的二手红楼梦</figcaption>
 </figure>
 

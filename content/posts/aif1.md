@@ -221,6 +221,8 @@ post_softmax = softmax(logits)
 [^ramsauer2021]: Ramsauer, H., Schäfl, B., Lehner, J., et al. (2021). Hopfield networks is all you need. *ICLR 2021* (arXiv:2008.02217).
 [^murphy2022]: Murphy, K. P. (2022). *Probabilistic Machine Learning: An Introduction*. The MIT Press.
 [^murphy2023]: Murphy, K. P. (2023). *Probabilistic Machine Learning: Advanced Topics*. The MIT Press.
+[^kelly1956]: Kelly, J. L., Jr. (1956). A new interpretation of information rate. *The Bell System Technical Journal*, 35(4), 917–926. https://doi.org/10.1002/j.1538-7305.1956.tb03809.x
+[^zellner1988]: Zellner, A. (1988). Optimal information processing and Bayes's theorem. *The American Statistician*, 42(4), 278–280. https://doi.org/10.1080/00031305.1988.10475585
 
 <!-- ================= Essential External Classics ================= -->
 [^friston2005]: Friston, K. (2005). A theory of cortical responses. *Philosophical Transactions of the Royal Society B: Biological Sciences*, 360(1456), 815–836.

@@ -468,3 +468,9 @@ table tbody tr:nth-of-type(even) {
     pointer-events: none;
 }
 /* ============================================================== */
+/* KaTeX 块级公式：缩放后仍超宽时仅公式自身横向滚动，不撑宽整页 */
+.katex-display {
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding: 4px 0;
+}

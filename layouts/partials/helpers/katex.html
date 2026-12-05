@@ -23,5 +23,27 @@
             // • rendering keys, e.g.:
             throwOnError : false
         });
+        fitKatex();
+        var fitTimer;
+        window.addEventListener('resize', function () {
+            clearTimeout(fitTimer);
+            fitTimer = setTimeout(fitKatex, 150);
+        });
     });
+
+    // 手机端：块级公式超出容器宽度时等比缩小字号（最多缩到 65%），仍放不下则由 CSS 横向滚动兜底
+    // 公众号导出会用 TeX 源码重新生成 SVG 替换 .katex-display，不受此内联字号影响
+    function fitKatex() {
+        document.querySelectorAll('.katex-display').forEach(function (d) {
+            var k = d.querySelector(':scope > .katex');
+            if (!k) return;
+            k.style.fontSize = '';
+            var avail = d.clientWidth;
+            var w = k.scrollWidth;
+            if (avail > 0 && w > avail) {
+                var s = Math.max(avail / w, 0.65);
+                k.style.fontSize = (1.21 * s).toFixed(3) + 'em';
+            }
+        });
+    }
 </script>

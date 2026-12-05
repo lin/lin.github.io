@@ -9,7 +9,7 @@ date: 2025-03-31
 
 ![](../img/ishowspeed/wuseng.png)
 
-![](../img/ishowspeed/baishi.png)
+![](../img/ishowspeed/baishi.webp)
 
 MCN 第一个选址是嵩山少林寺武僧院，它由少林寺直接管理的正宗武僧机构。第一个师傅是与释延秀大师相关的教员，Speed 是希望找正宗的地方练武，MCN 找到的也确实是正宗少林武僧训练的一天，无聊没有节目效果很正常， Speed想找的梁教练（Coach）那种方式，其实更接近上体育课学习体操表演。
 

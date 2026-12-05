@@ -13,7 +13,7 @@ date: 2004-01-21
 
 ----
 
-<img src='../chuxi.png' width='400'>
+<img src='../chuxi.webp' width='400'>
 
 （一）
 
