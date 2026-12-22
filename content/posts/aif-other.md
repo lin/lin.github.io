@@ -1,9 +1,53 @@
 ---
-title: "拆解主动推理（三）：贝叶斯推理"
-date: 2026-12-20
+title: "拆解主动推理-其他"
+date: 2028-12-30
 math: true
 draft: true
 ---
+
+```py
+import numpy as np
+
+def g(iq, r=0.70):
+    z_o = (iq - 100.0) / (r * 15.0)
+    return 727.51 / (1.0 + np.exp(-0.8358 * (z_o - 0.0621)))
+
+def g_prime(iq, r=0.70):
+    z_o = (iq - 100.0) / (r * 15.0)
+    s = 1.0 / (1.0 + np.exp(-0.8358 * (z_o - 0.0621)))
+    return 727.51 * s * (1.0 - s) * (0.8358 / (r * 15.0))
+
+# 慢参数（突触连接强度）
+IQ_p, Sigma_p = 100.0, 15.0 ** 2   # 225.0
+o_hat, Sigma_o = 646.0, 12.0 ** 2  # 144.0
+
+# 欧拉法模拟三节点耦合动力学
+dt = 0.002
+T = 20.0
+steps = int(T / dt)
+
+phi = np.zeros(steps + 1)
+ep  = np.zeros(steps + 1)
+eo  = np.zeros(steps + 1)
+
+phi[0], ep[0], eo[0] = IQ_p, 0.0, 0.0
+
+for i in range(steps):
+    # 式 (12): 信念节点 φ 的更新（兴奋性似然推力 − 抑制性先验回拉）
+    dphi = eo[i] * g_prime(phi[i]) - ep[i]
+    # 式 (13): 先验误差节点 ε_p（进水 φ−IQ_p − 漏电 Σ_p·ε_p）
+    dep  = phi[i] - IQ_p - Sigma_p * ep[i]
+    # 式 (14): 观测误差节点 ε_o（进水 ô−g(φ) − 漏电 Σ_o·ε_o）
+    deo  = o_hat - g(phi[i]) - Sigma_o * eo[i]
+
+    phi[i + 1] = phi[i] + dt * dphi
+    ep[i + 1]  = ep[i]  + dt * dep
+    eo[i + 1]  = eo[i]  + dt * deo
+
+for t in [0.0, 0.02, 0.5, 2.0, 5.0, 10.0, 20.0]:
+    idx = int(round(t / dt))
+    print(f"t={t:5.2f} | phi={phi[idx]:8.4f} | ep={ep[idx]:+.5f} | eo={eo[idx]:+.5f}")
+```
 
 
 我们可以通过生成模型，来看线性高斯模型（先验分布和考场噪声都是高斯分布）的局限，我们假设先验是一个朝夕相处的同班学霸，平时都是年组前三，你很确信他的IQ在130左右，我们根据这个先养，

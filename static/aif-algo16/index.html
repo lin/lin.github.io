@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Algorithm 16：动态 HMM 坐标搜索 · 雅思例子（对应书中图 9.15）</title>
+<style>
+:root{
+  --bg:#f8fafc;--card:#fff;--subtle:#f1f5f9;--border:#e2e8f0;--strong:#cbd5e1;
+  --t1:#0f172a;--t2:#475569;--t3:#94a3b8;--primary:#2563EB;--prior:#D49424;--red:#dc2626;
+  --s0:#3B82C4;--s1:#D4655E;--s2:#8B6BB7;--s3:#4CA67B;--pink:#c026d3;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Segoe UI",sans-serif;background:var(--bg);color:var(--t1);line-height:1.7;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1120px;margin:0 auto;padding:36px 20px 80px}
+h1{font-size:1.55rem;margin:0 0 .3rem}
+.sub{color:var(--t2);margin:0 0 1.4rem}
+.card{background:var(--card);border:1px solid var(--border);border-radius:14px;box-shadow:0 1px 2px rgba(0,0,0,.05);padding:18px 22px;margin-bottom:16px}
+h2{font-size:1.06rem;margin:0 0 .6rem}
+p{margin:.35rem 0}
+.mono{font-family:"SF Mono",Menlo,monospace;font-size:.88em;background:var(--subtle);padding:1px 6px;border-radius:5px}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.seg{display:inline-flex;border:1px solid var(--border);border-radius:8px;overflow:hidden}
+.seg button{border:none;background:#fff;padding:6px 12px;cursor:pointer;font:inherit;font-size:.9rem;color:var(--t2)}
+.seg button.on{background:#eef2ff;color:#4338ca;font-weight:600}
+.btn{border:1px solid var(--border);background:#fff;border-radius:8px;padding:6px 13px;font:inherit;font-size:.9rem;cursor:pointer;color:var(--t1)}
+.btn:hover{background:var(--subtle);border-color:var(--strong)}
+.btn.primary{background:var(--primary);color:#fff;border-color:var(--primary)}
+.btn.primary:hover{background:#1d4ed8}
+label{color:var(--t2);font-size:.9rem}
+input[type=range]{vertical-align:middle;width:115px}
+.weeks{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;align-items:center}
+.wk{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:8px;border:1px solid var(--border);background:#fff;font-size:.88rem}
+.wk.cur{border-color:var(--primary);background:#eff6ff}
+.wk select{border:1px solid var(--border);border-radius:6px;padding:2px 6px;font:inherit;background:#fff;color:var(--t1);cursor:pointer}
+.grid{display:grid;grid-template-columns:1.35fr 1fr;gap:16px}
+@media(max-width:900px){.grid{grid-template-columns:1fr}}
+canvas{width:100%;display:block}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:.84rem;color:var(--t2);margin-top:6px}
+.legend i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.legend .dot{border-radius:50%}
+.stats{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.stat{background:var(--subtle);border-radius:8px;padding:5px 10px;font-size:.85rem;color:var(--t2)}
+.stat b{color:var(--t1);font-family:"SF Mono",Menlo,monospace}
+.algo{font-family:"SF Mono",Menlo,monospace;font-size:.82rem;line-height:1.65;background:#f8fafc;border:1px solid var(--border);border-radius:10px;padding:10px 12px;margin:0}
+.algo div{padding:2px 8px;border-radius:5px;white-space:pre-wrap}
+.algo .hi{background:#dbeafe;color:#1e3a8a;font-weight:600}
+.algo .hi-b{background:#fef3c7;color:#92400e;font-weight:600}
+.algo .cm{color:var(--t3);font-weight:400}
+.note{font-size:.86rem;color:var(--t2);background:#fffbeb;border:1px solid #fde68a;border-radius:8px;padding:8px 12px;margin-top:10px}
+.tbl-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:.86rem}
+th,td{padding:6px 8px;border-bottom:1px solid var(--border);text-align:right}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--t2);font-weight:500}
+tr.cur-row td{background:#eff6ff}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Algorithm 16：动态 HMM 的坐标搜索</h1>
+  <p class="sub">用你的雅思例子复现书中例 9.5 与图 9.15：每周考一次试（外循环 t），每次考完老师用坐标搜索把自由能压到最低（内循环 j），再用转移矩阵 B 推演到下一周。</p>
+
+  <div class="card">
+    <div class="row">
+      <label>预设成绩序列：</label>
+      <div class="seg" id="presetSeg">
+        <button data-seq="2,3,4" class="on">5→6→7分（主线3周）</button>
+        <button data-seq="2,3,3,4,3">5→6→6→7→6分（5周，对应图9.15）</button>
+        <button data-seq="3,3,2,3">6→6→5→6分（波动4周）</button>
+      </div>
+      <label>步长 Δ = <b id="dLab">0.01</b></label>
+      <input type="range" id="dSl" min="0" max="3" step="1" value="1">
+      <label>每周上限 J = <b id="jLab">35</b></label>
+      <input type="range" id="jSl" min="15" max="60" step="5" value="35">
+    </div>
+    <div class="weeks" id="weekEditors"></div>
+    <div class="row" style="margin-top:12px">
+      <button class="btn primary" id="play">▶ 自动播放</button>
+      <button class="btn" id="stepJ">内循环走一步 (j+1)</button>
+      <button class="btn" id="stepT">跑完本周并转移 (t+1)</button>
+      <button class="btn" id="runAll">直接跑完全程</button>
+      <button class="btn" id="reset">重置</button>
+    </div>
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <h2>复现图 9.15：信念演化（上）与自由能锯齿曲线（下）</h2>
+      <canvas id="fig915" height="390"></canvas>
+      <div class="legend">
+        <span><i style="background:var(--s0)"></i>入门</span>
+        <span><i style="background:var(--s1)"></i>一般</span>
+        <span><i style="background:var(--s2)"></i>擅长</span>
+        <span><i style="background:var(--s3)"></i>精通</span>
+        <span><i class="dot" style="background:#475569"></i>圆点 = 精确贝叶斯后验</span>
+        <span><i style="background:var(--pink)"></i>F（自由能）</span>
+        <span><i style="background:var(--red)"></i>虚线 = 该周惊异 −ln P(o)</span>
+      </div>
+      <div class="stats" id="stats"></div>
+    </div>
+
+    <div class="card">
+      <h2>Algorithm 16 执行位置</h2>
+      <div class="algo" id="algoBox">
+        <div data-l="1">1:  prior = D                          <span class="cm">// 初始先验</span></div>
+        <div data-l="2">2:  for t = 0, …, T-1 do               <span class="cm">// 外循环：每周考试</span></div>
+        <div data-l="3">3:    ô^(t) = 本周雅思成绩              <span class="cm">// 收到观测</span></div>
+        <div data-l="4">4:    q^(t,0) = prior                  <span class="cm">// 用先验初始化 Q</span></div>
+        <div data-l="5">5:    for j = 0, …, J-1 do             <span class="cm">// 内循环：坐标搜索</span></div>
+        <div data-l="6">6:      枚举 12 个邻居，算各自的 F</div>
+        <div data-l="7">7:      q^(t,j+1) = argmin F           <span class="cm">// 挪向 F 最低的邻居</span></div>
+        <div data-l="8">8:      if 没有邻居更低: break          <span class="cm">// 已收敛，提前停</span></div>
+        <div data-l="9">9:    end for</div>
+        <div data-l="10">10:   prior = B @ q^(t,J)              <span class="cm">// 关键！用 B 推演到下周</span></div>
+        <div data-l="11">11: end for</div>
+      </div>
+
+      <h2 style="margin-top:14px">当前这一周的 Q(s) 切片</h2>
+      <canvas id="bars" height="165"></canvas>
+      <div class="note"><b>和例 9.4 的唯一区别就在第 10 行：</b>静态版只跑一次内循环就结束；Algorithm 16 每周搜完后，把收敛的 <span class="mono">q</span> 乘上转移矩阵 <span class="mono">B</span>，当作下一周的新 <span class="mono">prior</span>。图里竖虚线处的“跳变”就是这一步造成的。</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>每周汇总：坐标搜索结果 vs 精确贝叶斯滤波</h2>
+    <div class="tbl-wrap"><table id="tbl"></table></div>
+  </div>
+</div>
+
+<script>
+const S=["入门","一般","擅长","精通"], SC=["#3B82C4","#D4655E","#8B6BB7","#4CA67B"];
+const OBS=["3分","4分","5分","6分","7分"];
+const D=[0.30,0.40,0.20,0.10];
+const A=[
+  [0.50,0.10,0.00,0.00],
+  [0.35,0.35,0.05,0.00],
+  [0.12,0.40,0.30,0.05],
+  [0.03,0.13,0.45,0.30],
+  [0.00,0.02,0.20,0.65],
+];
+const B=[
+  [0.75,0.10,0.00,0.00],
+  [0.25,0.70,0.15,0.00],
+  [0.00,0.20,0.75,0.10],
+  [0.00,0.00,0.10,0.90],
+];
+const DELTAS=[0.005,0.01,0.02,0.05];
+let seq=[2,3,4], delta=0.01, maxJ=35;
+let timeline=[], curIdx=0, timer=null;
+
+const matVec=(M,v)=>M.map(row=>row.reduce((a,c,i)=>a+c*v[i],0));
+const vfe=(q,prior,lik)=>{
+  let f=0;
+  for(let s=0;s<4;s++) if(q[s]>1e-12) f+=q[s]*(Math.log(q[s])-Math.log(prior[s]+1e-16)-Math.log(lik[s]+1e-16));
+  return f;
+};
+
+function simulateAll(){
+  const frames=[];
+  let prior=D.slice(), ePrior=D.slice();
+  const exactPosts=[], weekSummaries=[];
+  for(let t=0;t<seq.length;t++){
+    const o=seq[t], lik=A[o];
+    const u=ePrior.map((p,s)=>p*lik[s]), Z=u.reduce((a,b)=>a+b,0);
+    const ePost=u.map(x=>x/Z);
+    exactPosts.push({t, post:ePost, surprisal:-Math.log(Z)});
+    const weekSurp=-Math.log(prior.reduce((a,p,s)=>a+p*lik[s],0)+1e-16);
+
+    let q=prior.slice();
+    frames.push({t, j:0, q:q.slice(), prior:prior.slice(), f:vfe(q,prior,lik), line:4, ePost, surp:weekSurp, o, phase:'init'});
+    let usedJ=0;
+    for(let j=1;j<=maxJ;j++){
+      const curF=vfe(q,prior,lik);
+      let bestQ=null, bestF=curF;
+      for(let i=0;i<4;i++){
+        const sd=Math.min(delta, q[i]);
+        if(sd<1e-12) continue;
+        for(let k=0;k<4;k++){
+          if(i===k) continue;
+          const cand=q.slice(); cand[i]-=sd; cand[k]+=sd;
+          const f=vfe(cand,prior,lik);
+          if(f<bestF-1e-12){ bestF=f; bestQ=cand; }
+        }
+      }
+      if(!bestQ){
+        // Hold flat for remaining ticks so figure matches fixed-window layout
+        frames.push({t, j, q:q.slice(), prior:prior.slice(), f:curF, line:8, ePost, surp:weekSurp, o, phase:'converged'});
+      }else{
+        q=bestQ; usedJ=j;
+        frames.push({t, j, q:q.slice(), prior:prior.slice(), f:bestF, line:7, ePost, surp:weekSurp, o, phase:'step'});
+      }
+    }
+    const endF=vfe(q,prior,lik);
+    weekSummaries.push({t, o, prior:prior.slice(), q:q.slice(), ePost, f:endF, surp:weekSurp, iters:usedJ});
+    if(t<seq.length-1){
+      const nextPrior=matVec(B,q);
+      frames.push({t, j:maxJ, q:q.slice(), prior:prior.slice(), nextPrior, f:endF, line:10, ePost, surp:weekSurp, o, phase:'transition'});
+      prior=nextPrior;
+      ePrior=matVec(B,ePost);
+    }
+  }
+  return {frames, exactPosts, weekSummaries};
+}
+
+let sim=null;
+function rebuild(goEnd=false){
+  stop();
+  sim=simulateAll();
+  timeline=sim.frames;
+  curIdx=goEnd ? timeline.length-1 : 0;
+  renderWeekEditors();
+  draw();
+}
+function stop(){if(timer){clearInterval(timer);timer=null;}document.getElementById('play').textContent='▶ 自动播放';}
+
+function renderWeekEditors(){
+  const box=document.getElementById('weekEditors');
+  const curT=timeline[curIdx]?timeline[curIdx].t:0;
+  let html='<label>每周观测（可点击改分）：</label>';
+  seq.forEach((o,t)=>{
+    html+=`<span class="wk ${t===curT?'cur':''}">第 ${t} 周 <select data-t="${t}">`+
+      OBS.map((lab,idx)=>`<option value="${idx}" ${idx===o?'selected':''}>${lab}</option>`).join('')+
+      `</select></span>`;
+  });
+  box.innerHTML=html;
+  box.querySelectorAll('select').forEach(sel=>{
+    sel.onchange=e=>{seq[+e.target.dataset.t]=+e.target.value; rebuild(true);};
+  });
+}
+
+function setup(cv){
+  const dpr=window.devicePixelRatio||1,w=cv.clientWidth,h=+cv.getAttribute('height');
+  cv.width=w*dpr;cv.height=h*dpr;cv.style.height=h+'px';
+  const x=cv.getContext('2d');x.setTransform(dpr,0,0,dpr,0,0);x.clearRect(0,0,w,h);
+  return [x,w,h];
+}
+
+function drawFig915(){
+  const [x,w,h]=setup(document.getElementById('fig915'));
+  const T=seq.length, L=48, R=16, topH=195, gap=26, botT=topH+gap+14, botH=h-botT-32, pw=w-L-R;
+  const X=val=>L+pw*(val/T);
+  const Yp=p=>16+topH*(1-p);
+
+  // Top panel grid
+  x.font='12px -apple-system,"PingFang SC",sans-serif';
+  x.strokeStyle='#e2e8f0';x.fillStyle='#94a3b8';x.textAlign='right';
+  for(let k=0;k<=4;k++){
+    const p=k*0.25, y=Yp(p);
+    x.beginPath();x.moveTo(L,y);x.lineTo(w-R,y);x.stroke();
+    x.fillText(p.toFixed(2),L-6,y+4);
+  }
+  x.save();x.translate(12,16+topH/2);x.rotate(-Math.PI/2);x.textAlign='center';x.fillStyle='#475569';x.fillText('概率 Q(s)',0,0);x.restore();
+
+  // Week vertical boundaries & headers
+  for(let t=0;t<=T;t++){
+    const gx=X(t);
+    x.strokeStyle=t===0||t===T?'#cbd5e1':'#cbd5e1';
+    x.setLineDash(t===0||t===T?[]:[4,4]);
+    x.beginPath();x.moveTo(gx,16);x.lineTo(gx,16+topH);x.stroke();
+    x.beginPath();x.moveTo(gx,botT);x.lineTo(gx,botT+botH);x.stroke();
+    x.setLineDash([]);
+    if(t<T){
+      x.fillStyle='#475569';x.textAlign='center';
+      x.fillText(`t=${t} (${OBS[seq[t]]})`, X(t+0.5), 11);
+    }
+    x.fillStyle='#64748b';x.textAlign='center';
+    x.fillText(t, gx, h-14);
+  }
+  x.fillStyle='#475569';x.textAlign='center';x.fillText('时间步 t（每格内是 J 次坐标搜索迭代）', L+pw/2, h-1);
+
+  // Filter visible frames (exclude pure transition marker for plotting continuity)
+  const vis=timeline.slice(0, curIdx+1).filter(fr=>fr.phase!=='transition');
+
+  // Plot 4 belief curves
+  for(let s=0;s<4;s++){
+    x.strokeStyle=SC[s];x.lineWidth=2;
+    x.beginPath();
+    vis.forEach((fr,idx)=>{
+      const px=X(fr.t + fr.j/maxJ), py=Yp(fr.q[s]);
+      if(idx===0) x.moveTo(px,py); else x.lineTo(px,py);
+    });
+    x.stroke();
+  }
+  x.lineWidth=1;
+
+  // Plot exact Bayesian dots at the end of each started week
+  const maxT=timeline[curIdx].t;
+  sim.exactPosts.forEach(ep=>{
+    if(ep.t>maxT) return;
+    const dx=X(ep.t+1);
+    for(let s=0;s<4;s++){
+      x.fillStyle=SC[s];
+      x.beginPath();x.arc(dx-3, Yp(ep.post[s]), 3.8, 0, Math.PI*2);x.fill();
+      x.strokeStyle='#fff';x.lineWidth=1.2;x.stroke();x.lineWidth=1;
+    }
+  });
+
+  // Bottom panel: VFE sawtooth
+  const allF=timeline.map(fr=>fr.f), allS=sim.weekSummaries.map(ws=>ws.surp);
+  const fMin=Math.max(0, Math.min(...allF,...allS)-0.15);
+  const fMax=Math.min(8, Math.max(...allF.filter(v=>v<8))+0.2);
+  const Yf=f=>{
+    const clamped=Math.max(fMin, Math.min(fMax, f));
+    return botT+botH*(1-(clamped-fMin)/(fMax-fMin));
+  };
+  x.strokeStyle='#e2e8f0';x.fillStyle='#94a3b8';x.textAlign='right';
+  for(let k=0;k<=3;k++){
+    const fv=fMin+(fMax-fMin)*k/3, y=Yf(fv);
+    x.beginPath();x.moveTo(L,y);x.lineTo(w-R,y);x.stroke();
+    x.fillText(fv.toFixed(2),L-6,y+4);
+  }
+  x.save();x.translate(12,botT+botH/2);x.rotate(-Math.PI/2);x.textAlign='center';x.fillStyle='#475569';x.fillText('自由能 F',0,0);x.restore();
+
+  // Dashed surprisal bound per week
+  sim.weekSummaries.forEach(ws=>{
+    if(ws.t>maxT) return;
+    x.setLineDash([5,4]);x.strokeStyle='#dc2626';x.lineWidth=1.2;
+    x.beginPath();x.moveTo(X(ws.t),Yf(ws.surp));x.lineTo(X(ws.t+1),Yf(ws.surp));x.stroke();
+    x.setLineDash([]);x.lineWidth=1;
+  });
+
+  // VFE curve
+  x.strokeStyle='#c026d3';x.lineWidth=2;
+  x.beginPath();
+  vis.forEach((fr,idx)=>{
+    const px=X(fr.t + fr.j/maxJ), py=Yf(fr.f);
+    if(idx===0) x.moveTo(px,py); else x.lineTo(px,py);
+  });
+  x.stroke();
+  x.lineWidth=1;
+
+  // Current cursor vertical line
+  const cur=timeline[curIdx];
+  const cx=X(cur.t + cur.j/maxJ);
+  x.strokeStyle='rgba(37,99,235,0.45)';x.lineWidth=1.5;
+  x.beginPath();x.moveTo(cx,16);x.lineTo(cx,16+topH);x.moveTo(cx,botT);x.lineTo(cx,botT+botH);x.stroke();
+  x.lineWidth=1;
+}
+
+function drawBars(fr){
+  const [x,w,h]=setup(document.getElementById('bars'));
+  const L=34,R=8,T=14,B=26,pw=w-L-R,ph=h-T-B;
+  x.font='11px -apple-system,"PingFang SC",sans-serif';
+  x.strokeStyle='#e2e8f0';x.fillStyle='#94a3b8';x.textAlign='right';
+  for(let k=0;k<=4;k++){const y=T+ph*(1-k/4);x.beginPath();x.moveTo(L,y);x.lineTo(w-R,y);x.stroke();x.fillText((k*0.25).toFixed(2),L-5,y+3);}
+  const gw=pw/4;
+  const shown=fr.phase==='transition' ? fr.nextPrior : fr.q;
+  for(let s=0;s<4;s++){
+    const cx=L+gw*s+gw/2, bw=gw*0.44;
+    x.fillStyle='rgba(212,148,36,.28)';
+    x.fillRect(cx-bw/2-5, T+ph*(1-fr.prior[s]), bw+10, ph*fr.prior[s]);
+    x.fillStyle=SC[s];
+    x.fillRect(cx-bw/2, T+ph*(1-shown[s]), bw, ph*shown[s]);
+    const ye=T+ph*(1-fr.ePost[s]);
+    x.strokeStyle='#dc2626';x.lineWidth=2;x.beginPath();x.moveTo(cx-bw/2-8,ye);x.lineTo(cx+bw/2+8,ye);x.stroke();x.lineWidth=1;
+    x.fillStyle='#0f172a';x.textAlign='center';
+    x.fillText(shown[s].toFixed(3), cx, Math.max(T+10, T+ph*(1-shown[s])-4));
+    x.fillStyle='#475569';x.fillText(S[s], cx, h-8);
+  }
+}
+
+function drawAlgo(fr){
+  document.querySelectorAll('#algoBox div').forEach(el=>{
+    el.className='';
+    if(+el.dataset.l===fr.line) el.className=(fr.line===10?'hi-b':'hi');
+  });
+}
+
+function drawTable(curT){
+  const t=document.getElementById('tbl');
+  let h='<tr><th>周次 t</th><th>观测</th><th>本周先验 (B@上周Q)</th><th>坐标搜索 Q</th><th>精确贝叶斯后验</th><th>有效步数</th><th>最终 F</th></tr>';
+  sim.weekSummaries.forEach(ws=>{
+    h+=`<tr class="${ws.t===curT?'cur-row':''}"><td>第 ${ws.t} 周</td><td>${OBS[ws.o]}</td>`+
+      `<td class="mono" style="background:none">[${ws.prior.map(v=>v.toFixed(3)).join(', ')}]</td>`+
+      `<td class="mono" style="background:none">[${ws.q.map(v=>v.toFixed(3)).join(', ')}]</td>`+
+      `<td class="mono" style="background:none">[${ws.ePost.map(v=>v.toFixed(3)).join(', ')}]</td>`+
+      `<td>${ws.iters}</td><td>${ws.f.toFixed(4)}</td></tr>`;
+  });
+  t.innerHTML=h;
+}
+
+function draw(){
+  const fr=timeline[curIdx];
+  drawFig915();
+  drawBars(fr);
+  drawAlgo(fr);
+  drawTable(fr.t);
+  renderWeekEditors();
+  const phaseTxt=fr.phase==='transition'?'正在执行 prior = B @ q（推演到下周）':(fr.phase==='converged'?'本周已收敛（保持在最低点）':(fr.phase==='init'?'用本周 prior 初始化 Q':'正在做第 '+fr.j+' 步坐标搜索'));
+  document.getElementById('stats').innerHTML=
+    `<span class="stat">第 <b>${fr.t}</b> 周（${OBS[fr.o]}）</span>`+
+    `<span class="stat">内循环 j = <b>${fr.j}/${maxJ}</b></span>`+
+    `<span class="stat">F = <b>${fr.f.toFixed(4)}</b></span>`+
+    `<span class="stat">${phaseTxt}</span>`;
+}
+
+document.querySelectorAll('#presetSeg button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('#presetSeg button').forEach(x=>x.classList.remove('on'));
+  b.classList.add('on');
+  seq=b.dataset.seq.split(',').map(Number);
+  rebuild(true);
+});
+document.getElementById('dSl').oninput=e=>{delta=DELTAS[+e.target.value];document.getElementById('dLab').textContent=delta;rebuild(true);};
+document.getElementById('jSl').oninput=e=>{maxJ=+e.target.value;document.getElementById('jLab').textContent=maxJ;rebuild(true);};
+document.getElementById('stepJ').onclick=()=>{stop();if(curIdx<timeline.length-1){curIdx++;draw();}};
+document.getElementById('stepT').onclick=()=>{
+  stop();
+  const curT=timeline[curIdx].t;
+  let nxt=timeline.findIndex((fr,i)=>i>curIdx && fr.t>curT);
+  curIdx=(nxt===-1)?timeline.length-1:nxt;
+  draw();
+};
+document.getElementById('runAll').onclick=()=>{stop();curIdx=timeline.length-1;draw();};
+document.getElementById('reset').onclick=()=>rebuild(false);
+document.getElementById('play').onclick=e=>{
+  if(timer){stop();return;}
+  if(curIdx>=timeline.length-1) curIdx=0;
+  e.target.textContent='❚❚ 暂停';
+  timer=setInterval(()=>{
+    if(curIdx>=timeline.length-1){stop();return;}
+    curIdx++; draw();
+  }, 55);
+};
+window.addEventListener('resize',draw);
+rebuild(true);
+</script>
+</body>
+</html>
