@@ -1,4 +1,45 @@
-<?xml version="1.0" encoding="utf-8" standalone="yes"?><rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom"><channel><title>Posts on Yingkui Lin</title><link>https://yingkui.com/posts/</link><description>Recent content in Posts on Yingkui Lin</description><generator>Hugo</generator><language>en-us</language><copyright>© Copyright Yingkui.com All Rights Reserved</copyright><lastBuildDate>Wed, 02 Dec 2026 00:00:00 +0000</lastBuildDate><atom:link href="https://yingkui.com/posts/index.xml" rel="self" type="application/rss+xml"/><item><title>拆解主动推理（三）：贝叶斯推理</title><link>https://yingkui.com/aif3/</link><pubDate>Wed, 02 Dec 2026 00:00:00 +0000</pubDate><guid>https://yingkui.com/aif3/</guid><description>&lt;h2 id="写在前面"&gt;写在前面&lt;/h2&gt;
+<?xml version="1.0" encoding="utf-8" standalone="yes"?><rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom"><channel><title>Posts on Yingkui Lin</title><link>https://yingkui.com/posts/</link><description>Recent content in Posts on Yingkui Lin</description><generator>Hugo</generator><language>en-us</language><copyright>© Copyright Yingkui.com All Rights Reserved</copyright><lastBuildDate>Mon, 21 Dec 2026 00:00:00 +0000</lastBuildDate><atom:link href="https://yingkui.com/posts/index.xml" rel="self" type="application/rss+xml"/><item><title>拆解主动推理（五）：熵</title><link>https://yingkui.com/aif5/</link><pubDate>Mon, 21 Dec 2026 00:00:00 +0000</pubDate><guid>https://yingkui.com/aif5/</guid><description>&lt;h2 id="写在前面"&gt;写在前面&lt;/h2&gt;
+&lt;p&gt;熵这个概念无论是在物理学还是在信息学都是非常基础的概念，当我提到熵的时候，一般描述的是混乱程度，不确定的程度，但是如果定量化理解的时候，就有些不太能感受到不同的熵值意味着什么。&lt;/p&gt;
+&lt;p&gt;本文将以预测市场为例，来解释信息论中不同的熵概念。本文的目标学习章节是，Murphy在2022年出版的机器学习教材《Probabilistic Machine Learning: An Introduction》中的第六章《Information Theory》的内容，而对于预测市场的部分，参考的是 1991年出版的经典的信息论教材《Elements of Information theory 》中的第六章《Gambling and Data Compression》。&lt;/p&gt;
+&lt;h2 id="熵即是番"&gt;熵即是番&lt;/h2&gt;
+&lt;p&gt;对于经常玩麻将人来说，对番这个概念是很熟悉的，例如，四川麻将里清一色是两番，也就是说，如果这一局如果平胡是一元钱，那么两番就是胡一局四块钱，很多规则里，如果是庄家胡牌，还要翻一番，那就是变成了八元。&lt;/p&gt;
+&lt;p&gt;为什么麻将要算番？为啥不能直接加钱，而是要加番数？因为难度是乘法关系，比如说，断幺需要10把出一次，而清一色需要20把出一次，同时出现断幺和清一色需要200把，而不是30把，也就是我们需要把概率相乘而不是相加。&lt;/p&gt;
+&lt;p&gt;算番时，如果同时胡 $h_1$ 番 （断幺一番） 和 $h_2$ 番（清一色两番），那么，二者同时出现时的番数是：&lt;/p&gt;
+$$
+h_1 + h_2
+$$&lt;p&gt;例如，断幺清一色就是一番加上两番，三番。最后结算的时候，需要给赢家的钱是平胡倍数：&lt;/p&gt;
+$$
+2^{h_1}\cdot 2^{h_2}
+$$&lt;p&gt;例如，胡断幺清一色是平胡的 $2^3 =8$ 倍，如果庄家胡了，还要翻一番就是平胡的 $2^3 =16$ 倍。&lt;/p&gt;
+&lt;p&gt;可以说，对于信息论中，算熵就是算番，二者在本质上性质是一样的，&lt;strong&gt;番数越大，熵值越高，概率越低，在公平的竞争环境下，就需要付出更高的成本，也值得拿到更高的回报&lt;/strong&gt; 。不过是麻将对概率的计算不那么严格，信息论要严格的计算这些概率，定量的衡量稀有度。&lt;/p&gt;
+&lt;h2 id="自信息"&gt;自信息&lt;/h2&gt;
+&lt;p&gt;比麻将更加简单粗暴的就是诸如 Polymarket 这样的预测市场，例如，预测2026年世界杯，西班牙和佛得角的比赛，赛前平局的概率，预测市场的共识大约是 $6.8\%$，也就是赛前市场价是 $0.068$ 美元一股，如果这个时候，拿100美金买入平局，那么约可以买：&lt;/p&gt;
+$$
+\frac{100}{0.068} \approx 1470 \text{股}
+$$&lt;p&gt;但二者互交白交之后，预测市场会按照每一股 $1$ 美元结算，而买西班牙胜或者佛得角胜的股都归零了。也就是 $100$ 美元的成本，带来了 $1470$ 美金的收入，翻了 14.7倍，如果按照麻将的说法就是翻了 $3.88$ 番。&lt;/p&gt;
+$$
+\log_2{\frac{1470}{100}} \approx 3.88
+$$&lt;p&gt;现在假设有一个穿越者，他能看到未来所有市场结算时结果是什么，比如，知道西班牙是2026年世界杯冠军，知道GTA VI是2026年的TGA 最佳游戏，那这个人对不同的预测市场都能翻几番呢？&lt;/p&gt;</description></item><item><title>拆解主动推理（四）：变分自由能</title><link>https://yingkui.com/aif4/</link><pubDate>Mon, 07 Dec 2026 00:00:00 +0000</pubDate><guid>https://yingkui.com/aif4/</guid><description>&lt;h2 id="拟合精确后验"&gt;拟合精确后验&lt;/h2&gt;
+&lt;p&gt;上一节说，后验虽然重要，但是特别难算，计算特别复杂（以后有机会我可以更形象化的展示，现在如果不理解，可以默认就是特别难算）。&lt;/p&gt;
+&lt;p&gt;我们可以用一个好算的分布去近似这个后验，例如 $q(\text{IQ}) = \mathcal{N}(131.56,\; 2.65^2)$，去拟合上一节中，$p(\text{IQ} | \hat{o} = 672)$ 这个后验，我们可以在下图中看到，这个后验有一定的正偏，所以精准的后验不是高斯分布。&lt;/p&gt;
+&lt;figure&gt;
+ &lt;img src="../img/aif/kl.png" style="max-height: 350px"&gt;
+ &lt;figcaption&gt;用高斯分布 $q(\text{IQ}) = \mathcal{N}(131.56,\; 2.65^2)$，去拟合后验 $p(\text{IQ} | \hat{o} = 672)$&lt;/figcaption&gt;
+&lt;/figure&gt;
+&lt;p&gt;用$q(\text{IQ}) = \mathcal{N}(131.56,\; 2.65^2)$ 这个分布和精准的后验相比，看起来很接近，峰值位置精准后验 $130.9$，高斯拟合是 $131.56$，精准后验的标准差是 $2.84$，高斯拟合是 $2.65$。为了更好地评价这个分布拟合的好不好，我们引入信息学的评价工具，KL 散度 （$D_{\text{KL}}$），由于这个概念会反复遇到，也有很好的实用价值，我们先建立一下KL散度的直觉。&lt;/p&gt;
+&lt;h2 id="kl-散度"&gt;KL 散度&lt;/h2&gt;
+&lt;figure&gt;
+ &lt;img src="../img/aif/kl.png" style="max-height: 350px"&gt;
+ &lt;figcaption&gt;用高斯分布 $q(\text{IQ}) = \mathcal{N}(131.56,\; 2.65^2)$，去拟合后验 $p(\text{IQ} | \hat{o} = 672)$&lt;/figcaption&gt;
+&lt;/figure&gt;
+&lt;p&gt;为了评价两个分布之间的差别（信息距离）有多大，有几个方面需要考虑：&lt;/p&gt;
+&lt;p&gt;第一，不能直接用简单的差值，例如，$p(120) - q(120)$，因为0.01 和 0.02 的概率只差了 0.01，但其实发生的可能性差了一倍，所以二者的差距，要用比值来看，例如，$\frac{q(120)}{p(120)}$。&lt;/p&gt;
+&lt;p&gt;第二，当我们把每一个点的差别累加的时候，不能不看权重，也就是说，虽然上图中 $p(125)$ 和 $q(125)$，差了接近三倍，但因为本来 $q(125)$ 在这里押注就少，也就是权重不高，不应该和那些大概率的 $q(130)$ 的时候一样看起来严重，所以我们需要给 $q(125)$ 这个点加一个 $q(125)$ 的权重&lt;/p&gt;
+&lt;figure&gt;
+ &lt;img src="../img/aif/kl-chi.png" style="max-height: 500px"&gt;
+ &lt;figcaption&gt;上述两个分布，卡方散度的曲线&lt;/figcaption&gt;
+&lt;/figure&gt;
+&lt;p&gt;第三，一个好的办法是 每个点的距离是，$q(120) \cdot \frac{q(120)}{p(120)}$，类似这种叫做卡方散度，但如上图所示，对于很多点会爆炸的高，导致下方不可积，以至于求不出来最后的整体差距。为了解决这个问题，也是因为信息学上，我们认为信息量是 $-\ln p$，于是乎，信息差距就采用二者的信息差，加上权重之后：&lt;/p&gt;</description></item><item><title>拆解主动推理（三）：贝叶斯推理</title><link>https://yingkui.com/aif3/</link><pubDate>Sun, 06 Dec 2026 00:00:00 +0000</pubDate><guid>https://yingkui.com/aif3/</guid><description>&lt;h2 id="写在前面"&gt;写在前面&lt;/h2&gt;
 &lt;p&gt;在前两节中，为了更容易的理解，使用的是雅思这种相对离散的数据，这一节将使用2007年高考的真实历史数据&lt;sup id="fnref:1"&gt;&lt;a href="#fn:1" class="footnote-ref" role="doc-noteref"&gt;1&lt;/a&gt;&lt;/sup&gt;，以及广告投放的复利投资作为案例，对如何求解贝叶斯后验建立更好的直觉，毫不夸张地说，&lt;strong&gt;建立贝叶斯思维是在所有学习中，收益率最高的一个抽象概念&lt;/strong&gt;，但是人在做推理的时候，很容易产生偏见，常常忽略了先验（例如，在《Thinking, Fast and Slow》第十六章 Causes Trump Statistics 所提到的出租车问题），也会错算似然（例如，Monty Hall 问题）。&lt;/p&gt;
 &lt;p&gt;内化贝叶斯，至关重要，却并不是一件容易的事。我五年前在学习贝叶斯数据处理&lt;sup id="fnref:2"&gt;&lt;a href="#fn:2" class="footnote-ref" role="doc-noteref"&gt;2&lt;/a&gt;&lt;/sup&gt;的时候，便写过两个文章，&lt;a href="./luckydate.md"&gt;《结婚要挑个吉日？》&lt;/a&gt; 以及 &lt;a href="./bayesmodel.md"&gt;《贝叶斯公式和贝叶斯模型的关系》&lt;/a&gt;，但直到最近，我才逐步建立了各个概念的类比直觉。&lt;/p&gt;
 &lt;p&gt;本节的目的就是希望能通过一个更加容易理解的方式，加深对各个概念（尤其是似然）的体会，建立贝叶斯直觉，并以此为依据，在接下来的文章中理解为什么要引入变分自由能，也就是证据下界（ELBO）。&lt;/p&gt;
@@ -195,7 +236,7 @@ strong {
 &lt;p&gt;The &lt;strong&gt;reality&lt;/strong&gt; makes it possible to reduce complexity by &lt;strong&gt;compression&lt;/strong&gt;, and can be expressed in terms of atomic &lt;strong&gt;lexemes&lt;/strong&gt;.&lt;/p&gt;
 &lt;p&gt;The &lt;strong&gt;lexemes&lt;/strong&gt; have different &lt;strong&gt;abstraction levels&lt;/strong&gt;, &lt;strong&gt;complexity levels&lt;/strong&gt; and &lt;strong&gt;utility levels&lt;/strong&gt;.&lt;/p&gt;
 &lt;p&gt;The &lt;strong&gt;frequence of exposures&lt;/strong&gt; determines the compression quality and the utility levels of lexemes.&lt;/p&gt;
-&lt;p&gt;The human &lt;strong&gt;cogitive learning&lt;/strong&gt; is the process of lexemes &lt;strong&gt;retention&lt;/strong&gt;.&lt;/p&gt;</description></item><item><title>重蹈覆辙：哥德尔</title><link>https://yingkui.com/godel/</link><pubDate>Mon, 16 Jun 2025 00:00:00 +0000</pubDate><guid>https://yingkui.com/godel/</guid><description>&lt;style&gt;
+&lt;p&gt;The human &lt;strong&gt;cogitive learning&lt;/strong&gt; is the process of lexemes &lt;strong&gt;retention&lt;/strong&gt;.&lt;/p&gt;</description></item><item><title>重蹈覆辙：哥德尔</title><link>https://yingkui.com/reinvent-godel/</link><pubDate>Mon, 16 Jun 2025 00:00:00 +0000</pubDate><guid>https://yingkui.com/reinvent-godel/</guid><description>&lt;style&gt;
 p code {
  font-family: 'Fira Code', 'Courier New', Courier, monospace;
  font-size: 0.95em;
