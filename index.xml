@@ -3,16 +3,16 @@
 &lt;p&gt;本文将以预测市场为例，来解释信息论中不同的熵概念。本文的目标学习章节是，Murphy在2022年出版的机器学习教材《Probabilistic Machine Learning: An Introduction》中的第六章《Information Theory》的内容，而对于预测市场的部分，参考的是 1991年出版的经典的信息论教材《Elements of Information theory 》中的第六章《Gambling and Data Compression》。&lt;/p&gt;
 &lt;h2 id="熵即是番"&gt;熵即是番&lt;/h2&gt;
 &lt;p&gt;对于经常玩麻将人来说，对番这个概念是很熟悉的，例如，四川麻将里清一色是两番，也就是说，如果这一局如果平胡是一元钱，那么两番就是胡一局四块钱，很多规则里，如果是庄家胡牌，还要翻一番，那就是变成了八元。&lt;/p&gt;
-&lt;p&gt;为什么麻将要算番？为啥不能直接加钱，而是要加番数？因为难度是乘法关系，比如说，断幺需要10把出一次，而清一色需要20把出一次，同时出现断幺和清一色需要200把，而不是30把，也就是我们需要把概率相乘而不是相加。&lt;/p&gt;
+&lt;p&gt;为什么麻将要算番？为啥不能直接加钱，而是要加番数？因为胡牌有多难是乘法关系，比如说，断幺需要10把出一次，而清一色需要20把出一次，同时出现断幺和清一色需要200把，而不是30把，也就是我们需要把概率相乘而不是相加。&lt;/p&gt;
 &lt;p&gt;算番时，如果同时胡 $h_1$ 番 （断幺一番） 和 $h_2$ 番（清一色两番），那么，二者同时出现时的番数是：&lt;/p&gt;
 $$
 h_1 + h_2
 $$&lt;p&gt;例如，断幺清一色就是一番加上两番，三番。最后结算的时候，需要给赢家的钱是平胡倍数：&lt;/p&gt;
 $$
 2^{h_1}\cdot 2^{h_2}
-$$&lt;p&gt;例如，胡断幺清一色是平胡的 $2^3 =8$ 倍，如果庄家胡了，还要翻一番就是平胡的 $2^3 =16$ 倍。&lt;/p&gt;
-&lt;p&gt;可以说，对于信息论中，算熵就是算番，二者在本质上性质是一样的，&lt;strong&gt;番数越大，熵值越高，概率越低，在公平的竞争环境下，就需要付出更高的成本，也值得拿到更高的回报&lt;/strong&gt; 。不过是麻将对概率的计算不那么严格，信息论要严格的计算这些概率，定量的衡量稀有度。&lt;/p&gt;
-&lt;h2 id="自信息"&gt;自信息&lt;/h2&gt;
+$$&lt;p&gt;例如，胡断幺清一色是平胡的 $2^3 =8$ 倍，如果庄家胡了，还要翻一番就是平胡的 $2^4 =16$ 倍。&lt;/p&gt;
+&lt;p&gt;可以说，对于信息论中，算熵就是算番，二者在本质上性质是一样的，&lt;strong&gt;番数越大，熵值越高，概率越低，在公平的竞争环境下，为此实现需要付出更高的成本，达到目标值得拿到更高的回报，而压错的一方要承担更高的损失&lt;/strong&gt; 。但麻将对概率的计算不那么严格，信息论要严格的计算这些概率，定量的衡量稀有度。&lt;/p&gt;
+&lt;h2 id="自信息单局穿越番"&gt;自信息：单局穿越番&lt;/h2&gt;
 &lt;p&gt;比麻将更加简单粗暴的就是诸如 Polymarket 这样的预测市场，例如，预测2026年世界杯，西班牙和佛得角的比赛，赛前平局的概率，预测市场的共识大约是 $6.8\%$，也就是赛前市场价是 $0.068$ 美元一股，如果这个时候，拿100美金买入平局，那么约可以买：&lt;/p&gt;
 $$
 \frac{100}{0.068} \approx 1470 \text{股}
@@ -1734,10 +1734,10 @@ $$t' = \gamma (t - \dfrac{u}{c^2}x)$$</description></item><item><title>Microblog
 &lt;div class="archive-year-nav"&gt;
  &lt;a class="archive-year-link" href="https://yingkui.com/2025"&gt;← 2025&lt;/a&gt;
  &lt;!-- &lt;a class="archive-year-link" href="https://yingkui.com/2027"&gt;2027 →&lt;/a&gt; --&gt;
-&lt;/div&gt;</description></item><item><title>Gaussian Mixture Model</title><link>https://yingkui.com/notes/gmm/</link><pubDate>Tue, 09 Dec 2025 00:00:00 +0000</pubDate><guid>https://yingkui.com/notes/gmm/</guid><description>&lt;div id="react-widget-GMMVisualizer-1797900555393" class="react-widget-container"&gt;&lt;/div&gt;&lt;script&gt;
+&lt;/div&gt;</description></item><item><title>Gaussian Mixture Model</title><link>https://yingkui.com/notes/gmm/</link><pubDate>Tue, 09 Dec 2025 00:00:00 +0000</pubDate><guid>https://yingkui.com/notes/gmm/</guid><description>&lt;div id="react-widget-GMMVisualizer-1798023427260" class="react-widget-container"&gt;&lt;/div&gt;&lt;script&gt;
  window.reactWidgets = window.reactWidgets || [];
  window.reactWidgets.push({
- id: "react-widget-GMMVisualizer-1797900555393",
+ id: "react-widget-GMMVisualizer-1798023427260",
  component: "GMMVisualizer",
  props: "{}"
  });
