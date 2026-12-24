@@ -1,8 +1,12 @@
-<?xml version="1.0" encoding="utf-8" standalone="yes"?><rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom"><channel><title>Yingkui Lin</title><link>https://yingkui.com/</link><description>Recent content on Yingkui Lin</description><generator>Hugo</generator><language>en-us</language><copyright>© Copyright Yingkui.com All Rights Reserved</copyright><lastBuildDate>Mon, 21 Dec 2026 00:00:00 +0000</lastBuildDate><atom:link href="https://yingkui.com/index.xml" rel="self" type="application/rss+xml"/><item><title>拆解主动推理（五）：熵</title><link>https://yingkui.com/aif5/</link><pubDate>Mon, 21 Dec 2026 00:00:00 +0000</pubDate><guid>https://yingkui.com/aif5/</guid><description>&lt;h2 id="写在前面"&gt;写在前面&lt;/h2&gt;
-&lt;p&gt;熵这个概念无论是在物理学还是在信息学都是非常基础的概念，当我提到熵的时候，一般描述的是混乱程度，不确定的程度，但是如果定量化理解的时候，就有些不太能感受到不同的熵值意味着什么。&lt;/p&gt;
-&lt;p&gt;本文将以预测市场为例，来解释信息论中不同的熵概念。本文的目标学习章节是，Murphy在2022年出版的机器学习教材《Probabilistic Machine Learning: An Introduction》中的第六章《Information Theory》的内容，而对于预测市场的部分，参考的是 1991年出版的经典的信息论教材《Elements of Information theory 》中的第六章《Gambling and Data Compression》。&lt;/p&gt;
+<?xml version="1.0" encoding="utf-8" standalone="yes"?><rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom"><channel><title>Yingkui Lin</title><link>https://yingkui.com/</link><description>Recent content on Yingkui Lin</description><generator>Hugo</generator><language>en-us</language><copyright>© Copyright Yingkui.com All Rights Reserved</copyright><lastBuildDate>Mon, 21 Dec 2026 00:00:00 +0000</lastBuildDate><atom:link href="https://yingkui.com/index.xml" rel="self" type="application/rss+xml"/><item><title>拆解主动推理（五）：熵</title><link>https://yingkui.com/aif5/</link><pubDate>Mon, 21 Dec 2026 00:00:00 +0000</pubDate><guid>https://yingkui.com/aif5/</guid><description>&lt;blockquote&gt;
+&lt;p&gt;Chaos is the ladder.&lt;/p&gt;
+&lt;pre&gt;&lt;code&gt; --- &amp;quot;Littlefinger&amp;quot;
+&lt;/code&gt;&lt;/pre&gt;&lt;/blockquote&gt;
+&lt;h2 id="写在前面"&gt;写在前面&lt;/h2&gt;
+&lt;p&gt;熵这个概念无论是在物理学还是在信息学都是极为核心的概念，但我一般想到熵的时候，多是描述的是混乱程度，不确定的程度，如果定量化理解的时候，就有些不太能感受到不同的熵值意味着什么。&lt;/p&gt;
+&lt;p&gt;本文将以预测市场为例，来解释信息论中不同的熵概念。本文的目标学习章节是，Murphy在2022年出版的机器学习教材《Probabilistic Machine Learning: An Introduction》中的第六章《Information Theory》的内容，而对于预测市场的部分，参考的是 Cover &amp;amp; Thomas 在1991年出版的经典的信息论教材《Elements of Information theory 》中的第六章《Gambling and Data Compression》。&lt;/p&gt;
 &lt;h2 id="熵即是番"&gt;熵即是番&lt;/h2&gt;
-&lt;p&gt;对于经常玩麻将人来说，对番这个概念是很熟悉的，例如，四川麻将里清一色是两番，也就是说，如果这一局如果平胡是一元钱，那么两番就是胡一局四块钱，很多规则里，如果是庄家胡牌，还要翻一番，那就是变成了八元。&lt;/p&gt;
+&lt;p&gt;对于经常玩麻将人来说，对番（doubling rate）这个概念是很熟悉的，例如，四川麻将里清一色是两番，也就是说，如果这一局如果平胡是一元钱，那么两番就是胡一局四块钱，很多规则里，如果是庄家胡牌，还要翻一番，那就是变成了八元。&lt;/p&gt;
 &lt;p&gt;为什么麻将要算番？为啥不能直接加钱，而是要加番数？因为胡牌有多难是乘法关系，比如说，断幺需要10把出一次，而清一色需要20把出一次，同时出现断幺和清一色需要200把，而不是30把，也就是我们需要把概率相乘而不是相加。&lt;/p&gt;
 &lt;p&gt;算番时，如果同时胡 $h_1$ 番 （断幺一番） 和 $h_2$ 番（清一色两番），那么，二者同时出现时的番数是：&lt;/p&gt;
 $$
@@ -16,10 +20,7 @@ $$&lt;p&gt;例如，胡断幺清一色是平胡的 $2^3 =8$ 倍，如果庄家�
 &lt;p&gt;比麻将更加简单粗暴的就是诸如 Polymarket 这样的预测市场，例如，预测2026年世界杯，西班牙和佛得角的比赛，赛前平局的概率，预测市场的共识大约是 $6.8\%$，也就是赛前市场价是 $0.068$ 美元一股，如果这个时候，拿100美金买入平局，那么约可以买：&lt;/p&gt;
 $$
 \frac{100}{0.068} \approx 1470 \text{股}
-$$&lt;p&gt;但二者互交白交之后，预测市场会按照每一股 $1$ 美元结算，而买西班牙胜或者佛得角胜的股都归零了。也就是 $100$ 美元的成本，带来了 $1470$ 美金的收入，翻了 14.7倍，如果按照麻将的说法就是翻了 $3.88$ 番。&lt;/p&gt;
-$$
-\log_2{\frac{1470}{100}} \approx 3.88
-$$&lt;p&gt;现在假设有一个穿越者，他能看到未来所有市场结算时结果是什么，比如，知道西班牙是2026年世界杯冠军，知道GTA VI是2026年的TGA 最佳游戏，那这个人对不同的预测市场都能翻几番呢？&lt;/p&gt;</description></item><item><title>拆解主动推理（四）：变分自由能</title><link>https://yingkui.com/aif4/</link><pubDate>Mon, 07 Dec 2026 00:00:00 +0000</pubDate><guid>https://yingkui.com/aif4/</guid><description>&lt;h2 id="拟合精确后验"&gt;拟合精确后验&lt;/h2&gt;
+$$&lt;p&gt;但二者互交白交之后，预测市场会按照每一股 $1$ 美元结算，而买西班牙胜或者佛得角胜的股都归零了。也就是 $100$ 美元的成本，带来了 $1470$ 美金的收入，翻了 14.7倍，如果按照麻将的说法就是翻了 $3.88$ 番。&lt;/p&gt;</description></item><item><title>拆解主动推理（四）：变分自由能</title><link>https://yingkui.com/aif4/</link><pubDate>Mon, 07 Dec 2026 00:00:00 +0000</pubDate><guid>https://yingkui.com/aif4/</guid><description>&lt;h2 id="拟合精确后验"&gt;拟合精确后验&lt;/h2&gt;
 &lt;p&gt;上一节说，后验虽然重要，但是特别难算，计算特别复杂（以后有机会我可以更形象化的展示，现在如果不理解，可以默认就是特别难算）。&lt;/p&gt;
 &lt;p&gt;我们可以用一个好算的分布去近似这个后验，例如 $q(\text{IQ}) = \mathcal{N}(131.56,\; 2.65^2)$，去拟合上一节中，$p(\text{IQ} | \hat{o} = 672)$ 这个后验，我们可以在下图中看到，这个后验有一定的正偏，所以精准的后验不是高斯分布。&lt;/p&gt;
 &lt;figure&gt;
@@ -1734,10 +1735,10 @@ $$t' = \gamma (t - \dfrac{u}{c^2}x)$$</description></item><item><title>Microblog
 &lt;div class="archive-year-nav"&gt;
  &lt;a class="archive-year-link" href="https://yingkui.com/2025"&gt;← 2025&lt;/a&gt;
  &lt;!-- &lt;a class="archive-year-link" href="https://yingkui.com/2027"&gt;2027 →&lt;/a&gt; --&gt;
-&lt;/div&gt;</description></item><item><title>Gaussian Mixture Model</title><link>https://yingkui.com/notes/gmm/</link><pubDate>Tue, 09 Dec 2025 00:00:00 +0000</pubDate><guid>https://yingkui.com/notes/gmm/</guid><description>&lt;div id="react-widget-GMMVisualizer-1798023427260" class="react-widget-container"&gt;&lt;/div&gt;&lt;script&gt;
+&lt;/div&gt;</description></item><item><title>Gaussian Mixture Model</title><link>https://yingkui.com/notes/gmm/</link><pubDate>Tue, 09 Dec 2025 00:00:00 +0000</pubDate><guid>https://yingkui.com/notes/gmm/</guid><description>&lt;div id="react-widget-GMMVisualizer-1798111403012" class="react-widget-container"&gt;&lt;/div&gt;&lt;script&gt;
  window.reactWidgets = window.reactWidgets || [];
  window.reactWidgets.push({
- id: "react-widget-GMMVisualizer-1798023427260",
+ id: "react-widget-GMMVisualizer-1798111403012",
  component: "GMMVisualizer",
  props: "{}"
  });
